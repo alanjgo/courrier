@@ -102,12 +102,12 @@ struct ComposeView: View {
                     headerTitle
                     Spacer()
                     Button(action: cancel) {
-                        CourrierIcon.close.label("Fermer la rédaction", size: 12)
+                        CourrierIcon.close.label("Close compose window", size: 12)
                             .labelStyle(.iconOnly)
                             .foregroundStyle(.secondary)
                     }
                     .buttonStyle(RowActionButtonStyle())
-                    .help("Fermer la rédaction (Échap)")
+                    .help("Close compose window (Esc)")
                     .keyboardShortcut(.cancelAction)
                     .disabled(sending)
                 }
@@ -148,7 +148,7 @@ struct ComposeView: View {
                 title
                     .font(CourrierFont.custom(.semibold, size: 22, relativeTo: .title))
                 if let thread = composition.thread, thread.action == .reply {
-                    Text(verbatim: thread.envelope.subject.isEmpty ? "Sans objet" : thread.envelope.subject)
+                    Text(verbatim: thread.envelope.subject.isEmpty ? "No subject" : thread.envelope.subject)
                         .font(CourrierFont.custom(.bold, size: 13))
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
@@ -170,7 +170,7 @@ struct ComposeView: View {
     }
 
     private var title: some View {
-        Text(composition.thread?.action.title ?? "Nouveau message")
+        Text(composition.thread?.action.title ?? "New Message")
             .accessibilityAddTraits(.isHeader)
     }
 
@@ -189,9 +189,9 @@ struct ComposeView: View {
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
                 if showsSenderAndSubject {
                     let sender = mailbox.accountName
-                        ?? (mailbox.connected ? "Identité indisponible" : "Aucun compte connecté")
+                        ?? (mailbox.connected ? "Sender unavailable" : "No account connected")
                     GridRow(alignment: .firstTextBaseline) {
-                        Text("De")
+                        Text("From")
                             .font(CourrierFont.fieldLabel)
                             .accessibilityHidden(true)
                         HStack(spacing: 6) {
@@ -208,7 +208,7 @@ struct ComposeView: View {
                                 .accessibilityHidden(true)
                             }
                             Text(verbatim: sender)
-                                .accessibilityLabel("Expéditeur")
+                                .accessibilityLabel("Sender")
                                 .accessibilityValue(sender)
                         }
                     }
@@ -222,7 +222,7 @@ struct ComposeView: View {
                     .disabled(sending)
                 } else {
                     GridRow(alignment: .top) {
-                        Text("À")
+                        Text("To")
                             .font(CourrierFont.recipientLabel)
                             .padding(.top, 3)
                             .accessibilityHidden(true)
@@ -234,7 +234,7 @@ struct ComposeView: View {
                 }
                 if showsSenderAndSubject, isSheet {
                     GridRow(alignment: .firstTextBaseline) {
-                        Text("Objet")
+                        Text("Subject")
                             .font(CourrierFont.fieldLabel)
                             .accessibilityHidden(true)
                         subjectField
@@ -264,7 +264,7 @@ struct ComposeView: View {
                         isEmpty: draft.note.isEmpty
                     ))
                     .accessibilityLabel(composition.thread?.action == .forward
-                                        ? "Texte du message (facultatif)" : "Texte du message")
+                                        ? "Message body (optional)" : "Message body")
                     .disabled(sending)
             }
             ComposeAttachmentList(attachments: editing.attachments)
@@ -272,12 +272,12 @@ struct ComposeView: View {
             if let forwarded {
                 Divider()
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Message transféré")
+                    Text("Forwarded message")
                         .font(CourrierFont.callout(.semibold))
                         .accessibilityAddTraits(.isHeader)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("De : \(forwarded.letter.sender)")
-                        Text("Objet : \(forwarded.envelope.subject)")
+                        Text("From: \(forwarded.letter.sender)")
+                        Text("Subject: \(forwarded.envelope.subject)")
                     }
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
@@ -288,11 +288,11 @@ struct ComposeView: View {
     }
 
     private var subjectField: some View {
-        TextField("Objet", text: editing.subject,
+        TextField("Subject", text: editing.subject,
                   prompt: presentation == .sheet
-                      ? Text("Ajouter un objet")
-                      : Text("Objet").foregroundStyle(.secondary))
-            .accessibilityLabel("Objet")
+                      ? Text("Add a subject")
+                      : Text("Subject").foregroundStyle(.secondary))
+            .accessibilityLabel("Subject")
             .focused($focus, equals: .subject)
             .disabled(sending)
     }
@@ -306,7 +306,7 @@ struct ComposeView: View {
                         .foregroundStyle(.secondary)
                 }
                 if !mailbox.connected {
-                    Text("Mode démo · Envoi indisponible").font(CourrierFont.callout()).foregroundStyle(.secondary)
+                    Text("Demo mode · Sending unavailable").font(CourrierFont.callout()).foregroundStyle(.secondary)
                 } else if !mailbox.canSend {
                     authorization
                 }
@@ -333,7 +333,7 @@ struct ComposeView: View {
         HStack {
             if sending { ProgressView().controlSize(.small) }
             if presentation == .sheet {
-                Button("Fermer", action: cancel)
+                Button("Close", action: cancel)
                     .keyboardShortcut(.cancelAction)
                     .disabled(sending)
             }
@@ -343,26 +343,26 @@ struct ComposeView: View {
 
     private var messageLabel: String {
         switch composition.thread?.action {
-        case .reply: "Réponse"
-        case .forward: "Message facultatif"
+        case .reply: "Reply"
+        case .forward: "Optional message"
         case nil: "Message"
         }
     }
 
     private var messagePlaceholder: String? {
         guard presentation != .sheet else { return nil }
-        return composition.thread?.action == .forward ? "Ajouter un message (facultatif)…" : "Écrire un message…"
+        return composition.thread?.action == .forward ? "Add a message (optional)…" : "Write a message…"
     }
 
     private var authorization: some View {
         VStack(alignment: .leading, spacing: 8) {
             if mailbox.connecting {
-                ProgressView("Autorisation dans le navigateur…").controlSize(.small)
+                ProgressView("Waiting for browser authorization…").controlSize(.small)
             } else {
                 if let notice = mailbox.notice {
                     Text(notice).font(CourrierFont.callout()).foregroundStyle(.secondary)
                 }
-                Button("Autoriser l’envoi", action: authorizeSending)
+                Button("Allow sending", action: authorizeSending)
             }
         }
     }
@@ -446,7 +446,7 @@ struct ComposeSendButton: View {
         let shape = RoundedRectangle(cornerRadius: 10)
         let labelColor: Color = colorScheme == .dark ? .black : .white
         Button(action: action) {
-            Text("Envoyer")
+            Text("Send")
                 .font(CourrierFont.body)
                 .foregroundStyle(labelColor)
                 .padding(8)

@@ -29,7 +29,7 @@ struct LetterSkeleton: View {
         .foregroundStyle(.quaternary)
         .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Chargement du message")
+        .accessibilityLabel("Loading message")
     }
 
     private func bar(_ fraction: CGFloat = 1) -> some View {
@@ -50,7 +50,7 @@ struct LetterBody: View {
                 .id(formatted.id)
         } else {
             if letter.previewOnly {
-                Text("Aperçu de Gmail")
+                Text("Gmail preview")
                     .font(CourrierFont.caption)
                     .foregroundStyle(.secondary)
             }

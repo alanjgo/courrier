@@ -24,9 +24,9 @@ enum AttachmentPreview {
         let separators = CharacterSet(charactersIn: "/\\:").union(.controlCharacters)
         let safe = filename.components(separatedBy: separators).joined(separator: "_")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        if safe.isEmpty || safe == "." || safe == ".." { return "Pièce jointe" }
+        if safe.isEmpty || safe == "." || safe == ".." { return "Attachment" }
         if safe.utf8.count <= 240 { return safe }
         let ext = (safe as NSString).pathExtension
-        return ext.isEmpty || ext.utf8.count > 32 ? "Pièce jointe" : "Pièce jointe.\(ext)"
+        return ext.isEmpty || ext.utf8.count > 32 ? "Attachment" : "Attachment.\(ext)"
     }
 }

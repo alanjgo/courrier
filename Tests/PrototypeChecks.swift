@@ -79,7 +79,7 @@ struct PrototypeChecks {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let format = Date.FormatStyle(
-            locale: Locale(identifier: "fr_FR"), calendar: calendar, timeZone: timeZone
+            locale: Locale(identifier: "en_US"), calendar: calendar, timeZone: timeZone
         ).day().month(.abbreviated)
         let previousYear = calendar.date(from: DateComponents(year: 2025, month: 5, day: 25))!
         let currentYear = calendar.date(from: DateComponents(year: 2026, month: 5, day: 25))!
@@ -87,9 +87,9 @@ struct PrototypeChecks {
         let beforeMidnight = newYear.addingTimeInterval(-60)
 
         try check(previousYear.formatted(format.includingYearIfPast(for: previousYear, relativeTo: currentYear))
-                  == "25 mai 2025", "Année affichée pour un e-mail d’une année précédente")
+                  == "May 25, 2025", "Année affichée pour un e-mail d’une année précédente")
         try check(currentYear.formatted(format.includingYearIfPast(for: currentYear, relativeTo: newYear))
-                  == "25 mai", "Année masquée pour un e-mail de l’année en cours")
+                  == "May 25", "Année masquée pour un e-mail de l’année en cours")
         try check(beforeMidnight.formatted(format.includingYearIfPast(for: beforeMidnight, relativeTo: newYear))
                   == beforeMidnight.formatted(format.year()), "Changement d’année à minuit dans le fuseau d’affichage")
     }
@@ -662,9 +662,9 @@ struct PrototypeChecks {
             ("NORA Benali", "demo-2"),
             ("alex martin", "demo-1"),
             ("julien@example.test", "demo-4"),
-            ("programme de decembre", "demo-3"),
-            ("librairie au coin", "demo-1"),
-            ("le livre est arrive", "demo-6")
+            ("decémber screenings", "demo-3"),
+            ("bookstore on the corner", "demo-1"),
+            ("your book is here", "demo-6")
         ] {
             mailbox.search(query)
             try check(mailbox.conversations.first?.id == expected, "Recherche en démo pour \(query)")
@@ -1137,7 +1137,7 @@ final class GmailFixture: URLProtocol {
             let untitled = mime.contains("To: sans-objet@example.test\r\n")
             let recipient = untitled ? "sans-objet@example.test" : "ami@example.test"
             let subject = untitled ? "" : "=?UTF-8?B?\(Data("À relire".utf8).base64EncodedString())?="
-            let quote = "Message transféré\r\nDe : Camille <camille@example.test>\r\nObjet : Réunion de novembre\r\n\r\nCafé à 5 €"
+            let quote = "Forwarded message\r\nFrom: Camille <camille@example.test>\r\nSubject: Réunion de novembre\r\n\r\nCafé à 5 €"
             let encodedQuote = Data(quote.utf8).base64EncodedString(options: [.lineLength76Characters, .endLineWithCarriageReturn, .endLineWithLineFeed])
             guard mime.contains("To: \(recipient)\r\n"),
                   mime.contains("\r\nSubject: \(subject)\r\n"),

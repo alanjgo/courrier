@@ -10,9 +10,9 @@ enum CourrierAppearance: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .light: "Clair"
-        case .dark: "Sombre"
-        case .system: "Automatique"
+        case .light: "Light"
+        case .dark: "Dark"
+        case .system: "Automatic"
         }
     }
 
@@ -43,7 +43,7 @@ struct CourrierAppearancePicker: View {
     private static let dark = Image.demoPreview(named: "dark")
 
     var body: some View {
-        PreferencePreviewPicker(title: "Thème", options: CourrierAppearance.allCases,
+        PreferencePreviewPicker(title: "Theme", options: CourrierAppearance.allCases,
                                 selection: $selection, accent: accent, label: \.title) { option in
             preview(for: option)
         }

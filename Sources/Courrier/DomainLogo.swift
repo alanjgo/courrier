@@ -124,17 +124,17 @@ struct DomainLogoSettings: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Pour afficher les logos, Courrier transmet uniquement le domaine des correspondants à Logo.dev.")
+            Text("To display logos, Courrier shares only the domain names from your contacts’ email addresses with Logo.dev.")
                 .foregroundStyle(.secondary)
             keyEditor
             Divider()
             VStack(alignment: .leading, spacing: 12) {
-                Text("Comment activer les logos dans Courrier ?")
+                Text("How do I enable logos in Courrier?")
                     .font(CourrierFont.custom(.semibold, size: 16, relativeTo: .headline))
                     .accessibilityAddTraits(.isHeader)
-                step(1, "Connecte-toi à [Logo.dev](https://www.logo.dev/dashboard/api-keys) ou crée un compte. Dans **API keys**, clique sur **Create API keys**.")
-                step(2, "Laisse **Allowed domains only** désactivé. Copie la clé publique **Publishable key** (pk_…), jamais la clé secrète (sk_…).")
-                step(3, "Colle la clé ci-dessus et clique sur **Enregistrer**.")
+                step(1, "Sign in to [Logo.dev](https://www.logo.dev/dashboard/api-keys) or create an account. Under **API keys**, click **Create API keys**.")
+                step(2, "Leave **Allowed domains only** off. Copy the **Publishable key** (pk_…). Never use the secret key (sk_…).")
+                step(3, "Paste the key above and click **Save**.")
             }
         }
         .font(CourrierFont.custom(size: 14))
@@ -145,21 +145,21 @@ struct DomainLogoSettings: View {
     private var keyEditor: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Clé API publique Logo.dev")
+                Text("Logo.dev publishable key")
                     .font(CourrierFont.custom(.medium, size: 14))
                 Spacer()
                 if savedKey.isEmpty && key == savedKey {
-                    Text("Logos désactivés").foregroundStyle(.secondary)
+                    Text("Logos disabled").foregroundStyle(.secondary)
                 }
             }
             .font(CourrierFont.body)
 
             HStack(spacing: 12) {
-                TextField("Clé API publique Logo.dev", text: $draft, prompt: Text("pk_…"))
+                TextField("Logo.dev publishable key", text: $draft, prompt: Text("pk_…"))
                     .labelsHidden()
                     .textFieldStyle(.roundedBorder)
                     .autocorrectionDisabled()
-                Button(key == "" && !savedKey.isEmpty ? "Désactiver" : "Enregistrer") {
+                Button(key == "" && !savedKey.isEmpty ? "Disable" : "Save") {
                     guard let key else { return }
                     savedKey = key
                     draft = key
@@ -170,11 +170,11 @@ struct DomainLogoSettings: View {
             .controlSize(.large)
 
             if key == nil {
-                Text("Utilise une clé publique qui commence par pk_ et ne contient aucun espace.")
+                Text("Use a publishable key that starts with pk_ and contains no spaces.")
                     .font(CourrierFont.body)
                     .foregroundStyle(.red)
             } else if !savedKey.isEmpty {
-                Text("Pour masquer les logos, vide le champ et clique sur « Désactiver ».")
+                Text("To hide logos, clear the field and click Disable.")
                     .font(CourrierFont.body)
                     .foregroundStyle(.secondary)
             }

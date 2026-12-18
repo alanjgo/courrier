@@ -62,9 +62,9 @@ struct InlineReply: View {
                 TextEditor(text: editing.note)
                     .focused($messageFocused)
                     .frame(minHeight: 60, idealHeight: 72, maxHeight: 110)
-                    .modifier(ComposeMessageStyle(placeholder: "Écrire une réponse…", isEmpty: fields.note.isEmpty))
+                    .modifier(ComposeMessageStyle(placeholder: "Write a reply…", isEmpty: fields.note.isEmpty))
                     .disabled(sending)
-                    .accessibilityLabel("Texte de la réponse")
+                    .accessibilityLabel("Reply text")
                 ComposeAttachmentList(attachments: editing.attachments)
                     .disabled(sending || importingAttachments)
                 if let error {
@@ -81,14 +81,14 @@ struct InlineReply: View {
                 ComposeAttachmentButton(attachments: editing.attachments, importing: $importingAttachments)
                     .disabled(sending || target.envelope == nil)
                 if mailbox.connected && !mailbox.canSend {
-                    Button(mailbox.connecting ? "Annuler l’autorisation" : "Autoriser l’envoi",
+                    Button(mailbox.connecting ? "Cancel authorization" : "Allow sending",
                            action: mailbox.connecting ? cancelAuthorization : authorizeSending)
                         .buttonStyle(.link)
                 }
                 Spacer(minLength: 0)
                 if sending { ProgressView().controlSize(.small) }
                 ComposeSendButton(canSend: canSend, action: send)
-                    .help(mailbox.connected ? "Envoyer la réponse" : "L’envoi est disponible avec un compte connecté.")
+                    .help(mailbox.connected ? "Send reply" : "Connect an account to send messages.")
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)

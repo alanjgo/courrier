@@ -90,7 +90,7 @@ enum BackgroundMailService {
             case .unregister: try service.unregister()
             }
         } catch {
-            Logger(subsystem: identifier, category: "Service").error("Échec du réglage d’ouverture : \(error.localizedDescription, privacy: .public)")
+            Logger(subsystem: identifier, category: "Service").error("Failed to update login item: \(error.localizedDescription, privacy: .public)")
             exit(64)
         }
     }
@@ -114,7 +114,7 @@ enum BackgroundMailService {
 private enum BackgroundMailError: LocalizedError {
     case registration
 
-    var errorDescription: String? { "macOS n’a pas pu modifier l’ouverture automatique de Courrier Notifications." }
+    var errorDescription: String? { "macOS couldn’t change the login settings for Courrier Notifications." }
 }
 
 private struct NotificationCheckpoint: Codable {
@@ -186,7 +186,7 @@ final class BackgroundMail: NSObject, NSApplicationDelegate, UNUserNotificationC
             } catch is CancellationError {
                 if Task.isCancelled { return }
             } catch {
-                log.error("Échec de la vérification Gmail : \(error.localizedDescription, privacy: .private)")
+                log.error("Gmail check failed: \(error.localizedDescription, privacy: .private)")
             }
             let deadline = max(nextCheck, clock.now)
             do { try await clock.sleep(until: deadline, tolerance: .seconds(5)) }
@@ -221,7 +221,7 @@ final class BackgroundMail: NSObject, NSApplicationDelegate, UNUserNotificationC
                 try checkpoint.save()
             }
             try NotificationCheckpoint(account: account, cursor: arrivals.cursor).save()
-            log.info("Vérification Gmail terminée")
+            log.info("Gmail check complete")
         } else {
             try await establishBaseline(using: gmail, account: account)
         }
@@ -232,7 +232,7 @@ final class BackgroundMail: NSObject, NSApplicationDelegate, UNUserNotificationC
         try Task.checkCancellation()
         guard ConversationCache.accountKey(email: profile.emailAddress) == account else { throw SignInError.expired }
         try NotificationCheckpoint(account: account, cursor: profile.historyId).save()
-        log.info("Point de départ Gmail enregistré")
+        log.info("Gmail baseline saved")
     }
 
     private func deliver(_ mail: IncomingMail, account: String) async throws {
@@ -249,7 +249,7 @@ final class BackgroundMail: NSObject, NSApplicationDelegate, UNUserNotificationC
         content.body = mail.subject
         content.sound = .default
         try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
-        log.info("Notification acceptée par macOS")
+        log.info("macOS accepted the notification")
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,

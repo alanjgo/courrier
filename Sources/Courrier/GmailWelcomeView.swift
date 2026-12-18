@@ -18,10 +18,10 @@ struct GmailWelcomeView: View {
                 .accessibilityHidden(true)
                 .padding(.bottom, 14)
 
-            Text("Bienvenue dans Courrier")
+            Text("Welcome to Courrier")
                 .font(.system(size: 30, weight: .semibold))
                 .accessibilityAddTraits(.isHeader)
-            Text("Une application email minimaliste, pour se concentrer sur le principal.")
+            Text("A minimalist email app to help you focus on what matters.")
                 .font(CourrierFont.messageBody)
                 .foregroundStyle(.secondary)
                 .lineSpacing(3)
@@ -30,10 +30,10 @@ struct GmailWelcomeView: View {
 
             if connecting {
                 ProgressView()
-                    .accessibilityLabel("Connexion en cours")
+                    .accessibilityLabel("Signing in")
                     .controlSize(.small)
                     .padding(.top, 26)
-                Button("Annuler l’autorisation", action: cancel)
+                Button("Cancel authorization", action: cancel)
                     .keyboardShortcut(.cancelAction)
                     .padding(.top, 12)
             } else {
@@ -48,7 +48,7 @@ struct GmailWelcomeView: View {
                                 .background(.white, in: Circle())
                                 .accessibilityHidden(true)
                         }
-                        Text("Connecter son compte Gmail")
+                        Text("Connect your Gmail account")
                             .font(CourrierFont.custom(.semibold, size: 15))
                     }
                     .padding(.leading, CourrierIcon.googleSignInMark == nil ? 22 : 14)

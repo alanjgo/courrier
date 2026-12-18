@@ -352,8 +352,8 @@ extension PrototypeChecks {
         defer { window.orderOut(nil) }
         await Task.yield()
         let labels = try renderedLabels(snapshot(window))
-        try check(labels.contains { $0.contains("Connecter son compte Gmail") } &&
-                  !labels.contains { $0.contains("Camille Moreau") || $0.contains("Rechercher") },
+        try check(labels.contains { $0.contains("Connect your Gmail account") } &&
+                  !labels.contains { $0.contains("Camille Moreau") || $0.contains("Search") },
                   "L’accueil présente la connexion Gmail sans ouvrir la boîte de démo. Rendu obtenu " + labels.joined(separator: ", "))
     }
 

@@ -9,7 +9,7 @@ struct RecipientField: View {
     let disabled: Bool
     let isCompact: Bool
     let autofocus: Bool
-    var label = "Destinataires"
+    var label = "Recipients"
     var placeholder: String? = nil
     var excludedAddresses: [String] = []
     let advanceFocus: () -> Void
@@ -92,7 +92,7 @@ struct RecipientField: View {
                 .allowsHitTesting(false)
         }
         .onDisappear { hovered = nil }
-        .accessibilityLabel("Suggestions de destinataires")
+        .accessibilityLabel("Suggested recipients")
     }
 
     private func edit(_ value: String, _ range: NSRange?) {
@@ -176,7 +176,7 @@ private struct RecipientTextField: NSViewRepresentable {
         let view = RecipientEditor()
         view.autofocus = autofocus
         view.stringValue = text
-        view.placeholderString = placeholder ?? (isCompact ? nil : "Adresses séparées par des virgules")
+        view.placeholderString = placeholder ?? (isCompact ? nil : "Separate addresses with commas")
         view.font = .systemFont(ofSize: CourrierFont.controlPointSize)
         view.focusRingType = isCompact ? .none : .default
         view.isBezeled = false

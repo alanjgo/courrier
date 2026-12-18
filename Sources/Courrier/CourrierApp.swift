@@ -26,7 +26,7 @@ struct CourrierApp: App {
         Window("", id: "courrier") {
             InboxView(demoOnly: CommandLine.arguments.contains("--demo"))
                 .frame(minWidth: 700, minHeight: 490)
-                .environment(\.locale, Locale(identifier: "fr_FR"))
+                .environment(\.locale, Locale(identifier: "en_US"))
                 .font(CourrierFont.body)
         }
         .defaultSize(width: 1040, height: 700)
@@ -50,7 +50,7 @@ private enum MailDisplay: String, CaseIterable {
     var title: String {
         switch self {
         case .compact: "Compact"
-        case .sidePeak: "Side peak"
+        case .sidePeak: "Side pane"
         }
     }
 
@@ -76,11 +76,11 @@ private enum AccountPreference: CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .display: "Affichage"
-        case .appearance: "Apparence"
+        case .display: "Display"
+        case .appearance: "Appearance"
         case .logos: "Logos"
         case .notifications: "Notifications"
-        case .shortcuts: "Raccourcis"
+        case .shortcuts: "Shortcuts"
         case .feedback: "Feedback"
         }
     }
@@ -153,26 +153,26 @@ private struct MailboxCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .appSettings) {
-            Button("Réglages…") { openSettingsAction?() }
+            Button("Settings…") { openSettingsAction?() }
                 .keyboardShortcut(",", modifiers: .command)
                 .disabled(openSettingsAction == nil)
         }
         CommandGroup(after: .newItem) {
             if let showDemoAction {
-                Button("Découvrir la démo", action: showDemoAction)
+                Button("Try the Demo", action: showDemoAction)
             }
-            Button("Nouveau message") { newMessageAction?() }
+            Button("New Message") { newMessageAction?() }
                 .keyboardShortcut("n", modifiers: .command)
                 .disabled(newMessageAction == nil)
         }
         CommandGroup(after: .toolbar) {
-            Button(sidebarVisible == true ? "Masquer la barre latérale" : "Afficher la barre latérale") {
+            Button(sidebarVisible == true ? "Hide Sidebar" : "Show Sidebar") {
                 if let visible = sidebarVisible { sidebarVisible = !visible }
             }
             .keyboardShortcut("b", modifiers: .command)
             .disabled(sidebarVisible == nil)
 
-            Button("Actualiser la boîte") { refreshMailboxAction?() }
+            Button("Refresh Mailbox") { refreshMailboxAction?() }
                 .keyboardShortcut("r", modifiers: .command)
                 .disabled(refreshMailboxAction == nil)
         }
@@ -272,7 +272,7 @@ struct InboxView: View {
                     .focusedSceneValue(\.newMessageAction, newMessageAction)
                     .focusedSceneValue(\.refreshMailboxAction, refreshMailboxAction)
             } else if mailbox.restoring {
-                ProgressView("Ouverture de Courrier…")
+                ProgressView("Opening Courrier…")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 GmailWelcomeView(accent: accent, connecting: mailbox.connecting, notice: mailbox.notice,
@@ -347,14 +347,14 @@ struct InboxView: View {
         .accessibilityHidden(blocksMailboxInput)
         .overlay { compactComposerOverlay }
         .tint(accent)
-        .alert("Se déconnecter du compte Gmail ?", isPresented: $confirmsDisconnection) {
-            Button("Annuler", role: .cancel) {}
+        .alert("Sign out of Gmail?", isPresented: $confirmsDisconnection) {
+            Button("Cancel", role: .cancel) {}
                 .keyboardShortcut(.defaultAction)
-            Button("Se déconnecter", role: .destructive) {
+            Button("Sign Out", role: .destructive) {
                 _ = mailbox.disconnect()
             }
         } message: {
-            Text("Courrier reviendra à l’écran de connexion. Tes brouillons resteront sur ce Mac.")
+            Text("Courrier will return to the sign-in screen. Your drafts will stay on this Mac.")
         }
         .onChange(of: mailbox.conversations.map(\.id)) { _, ids in
             if let id = path.last, !ids.contains(id) { closeConversation() }
@@ -388,7 +388,7 @@ struct InboxView: View {
             CourrierIcon.search.image(size: SidebarLayout.iconSize - 2)
                 .frame(width: SidebarLayout.iconSize)
                 .foregroundStyle(.secondary)
-            TextField("Rechercher dans les e-mails", text: $searchText, prompt: Text("Rechercher"))
+            TextField("Search mail", text: $searchText, prompt: Text("Search"))
                 .textFieldStyle(.plain)
                 .focused($searchFocused)
                 .onSubmit { searchFocused = false }
@@ -401,12 +401,12 @@ struct InboxView: View {
                     searchText = ""
                     searchFocused = true
                 } label: {
-                    CourrierIcon.clearSearch.label("Effacer la recherche")
+                    CourrierIcon.clearSearch.label("Clear search")
                         .labelStyle(.iconOnly)
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.borderless)
-                .help("Effacer la recherche")
+                .help("Clear search")
             } else if !searchFocused {
                 Text(verbatim: "/")
                     .font(CourrierFont.callout(.medium).monospaced())
@@ -420,7 +420,7 @@ struct InboxView: View {
         .padding(.horizontal, SidebarLayout.rowPadding)
         .frame(maxWidth: .infinity, minHeight: SidebarLayout.rowHeight)
         .background(.quaternary.opacity(0.65), in: RoundedRectangle(cornerRadius: 7))
-        .help("Nom, adresse e-mail, objet ou contenu (/)")
+        .help("Name, email address, subject, or message (/)")
         .disabled(!canSearch)
         .onAppear {
             guard focusSearchWhenShown else { return }
@@ -509,7 +509,7 @@ struct InboxView: View {
                                 }
                                 .frame(width: 8)
                                 .accessibilityElement(children: .ignore)
-                                .accessibilityLabel("Largeur du volet de lecture")
+                                .accessibilityLabel("Reading pane width")
                                 .accessibilityValue("\(Int(readingWidth)) points")
                                 .accessibilityAdjustableAction { direction in
                                     switch direction {
@@ -563,7 +563,7 @@ struct InboxView: View {
                         .shadow(color: .black.opacity(isDark ? 0.32 : 0.18), radius: 24, y: 8)
                         .offset(y: -20)
                         .accessibilityElement(children: .contain)
-                        .accessibilityLabel("Rédaction")
+                        .accessibilityLabel("Compose")
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 8)))
                 }
             }
@@ -640,7 +640,7 @@ struct InboxView: View {
         }
         .frame(maxHeight: .infinity)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Barre latérale")
+        .accessibilityLabel("Sidebar")
     }
 
     private var sidebarNavigation: some View {
@@ -661,7 +661,7 @@ struct InboxView: View {
                     }
                 }
                 if !mailbox.drafts.items.isEmpty {
-                    SidebarRow(title: "Draft", icon: .newMessage, accent: accent, selected: draftsVisible) {
+                    SidebarRow(title: "Drafts", icon: .newMessage, accent: accent, selected: draftsVisible) {
                         closeConversation()
                         mailbox.endSearch()
                         searchFocused = false
@@ -679,13 +679,13 @@ struct InboxView: View {
         }
         .buttonStyle(ComposeButtonStyle(accent: accent, hovered: newMessageButtonHovered))
         .onHover { newMessageButtonHovered = $0 }
-        .accessibilityLabel("Nouvel email")
-        .help("Nouvel email (⌘N)")
+        .accessibilityLabel("New Message")
+        .help("New Message (⌘N)")
         .disabled(newMessageAction == nil)
     }
 
     private var accountButton: some View {
-        let title = mailbox.accountName ?? (mailbox.connected ? "Gmail" : "Mode démo")
+        let title = mailbox.accountName ?? (mailbox.connected ? "Gmail" : "Demo mode")
         return Button {
             searchFocused = false
             accountMenuOpen.toggle()
@@ -714,7 +714,7 @@ struct InboxView: View {
         .buttonStyle(.plain)
         .onHover { accountMenuHovered = $0 }
         .help(title)
-        .accessibilityLabel(accountMenuOpen ? "Fermer le menu du compte" : "Ouvrir le menu du compte")
+        .accessibilityLabel(accountMenuOpen ? "Close account menu" : "Open account menu")
         .accessibilityValue(title)
     }
 
@@ -761,13 +761,13 @@ struct InboxView: View {
 
     private var accountOptions: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SidebarRow(title: "Réglages", icon: .gear, accent: accent, action: openSettings)
+            SidebarRow(title: "Settings", icon: .gear, accent: accent, action: openSettings)
 
             Divider().padding(.horizontal, SidebarLayout.rowPadding)
 
             VStack(alignment: .leading, spacing: 2) {
                 if mailbox.connected && !canCancelAuthorization && (!mailbox.canModify || !mailbox.canSend) {
-                    SidebarRow(title: mailbox.canModify ? "Autoriser l’envoi" : "Autoriser les modifications",
+                    SidebarRow(title: mailbox.canModify ? "Allow sending" : "Allow changes",
                                icon: .key, accent: accent, action: authorizeGmail)
                         .disabled(!canUseConnectionAction)
                 }
@@ -788,7 +788,7 @@ struct InboxView: View {
     }
 
     private var notificationSettings: some View {
-        let title = "Recevoir des notifications pour les nouveaux emails"
+        let title = "Notify me about new emails"
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
                 Text(title)
@@ -807,14 +807,14 @@ struct InboxView: View {
             .disabled(!canConfigureNotifications)
 
             if mailbox.backgroundMailStatus == .requiresApproval {
-                Button("Autoriser l’exécution en arrière-plan…", action: BackgroundMailService.openLoginItemSettings)
+                Button("Allow background activity…", action: BackgroundMailService.openLoginItemSettings)
             }
             if let notice = mailbox.backgroundMailNotice {
                 Text(notice)
                     .font(CourrierFont.callout(.medium))
                     .foregroundStyle(.secondary)
             } else if !mailbox.connected && !notificationsActive && !mailbox.restoring && !mailbox.connecting {
-                Text("Connecte un compte Gmail pour activer les notifications.")
+                Text("Connect a Gmail account to enable notifications.")
                     .font(CourrierFont.callout())
                     .foregroundStyle(.secondary)
             }
@@ -828,7 +828,7 @@ struct InboxView: View {
     private var accountSettingsSheet: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                Text("Réglages")
+                Text("Settings")
                     .font(CourrierFont.custom(.semibold, size: 20, relativeTo: .title2))
                     .accessibilityAddTraits(.isHeader)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -836,13 +836,13 @@ struct InboxView: View {
                 Button {
                     accountSettingsPresented = false
                 } label: {
-                    CourrierIcon.close.label("Fermer les réglages", size: 12)
+                    CourrierIcon.close.label("Close settings", size: 12)
                         .labelStyle(.iconOnly)
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(RowActionButtonStyle())
                 .keyboardShortcut(.cancelAction)
-                .help("Fermer les réglages")
+                .help("Close settings")
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
@@ -865,7 +865,7 @@ struct InboxView: View {
                 .frame(maxHeight: .infinity, alignment: .top)
                 .background(Color(nsColor: .controlBackgroundColor))
                 .accessibilityElement(children: .contain)
-                .accessibilityLabel("Sections des réglages")
+                .accessibilityLabel("Settings sections")
 
                 Divider()
 
@@ -902,7 +902,7 @@ struct InboxView: View {
     @ViewBuilder private var accountPreferenceContent: some View {
         switch accountPreference {
         case .display:
-            PreferencePreviewPicker(title: "Disposition", options: MailDisplay.allCases,
+            PreferencePreviewPicker(title: "Layout", options: MailDisplay.allCases,
                                     selection: $displayMode, accent: accent, label: \.title) { mode in
                 mode.preview(for: colorScheme).resizable()
             }
@@ -946,12 +946,12 @@ struct InboxView: View {
 
     private var emptyTitle: String? {
         guard !mailbox.hasMoreConversations else { return nil }
-        if mailbox.notice != nil { return "Boîte indisponible" }
+        if mailbox.notice != nil { return "Mailbox unavailable" }
         switch destination {
-        case .inbox: return "Aucune conversation"
-        case .unread: return "Aucune conversation non lue"
-        case .sent: return "Aucun message envoyé"
-        case .archived: return "Aucune conversation archivée"
+        case .inbox: return "No conversations"
+        case .unread: return "No unread conversations"
+        case .sent: return "No sent messages"
+        case .archived: return "No archived conversations"
         }
     }
 
@@ -971,9 +971,9 @@ struct InboxView: View {
         let recipients = fields.recipients.trimmingCharacters(in: .whitespacesAndNewlines)
         let subject = fields.subject.trimmingCharacters(in: .whitespacesAndNewlines)
         let preview = fields.note.trimmingCharacters(in: .whitespacesAndNewlines)
-        let fallback = preview.isEmpty ? fields.attachments.first?.filename ?? "Sans objet" : preview
+        let fallback = preview.isEmpty ? fields.attachments.first?.filename ?? "No subject" : preview
         return MailboxRow(date: draft.updated, showsDate: showsDate,
-                          correspondent: recipients.isEmpty ? "Sans destinataire" : recipients,
+                          correspondent: recipients.isEmpty ? "No recipient" : recipients,
                           subject: subject.isEmpty ? fallback : subject, unread: nil,
                           accent: accent, logoKey: logoKey, logoDomain: nil,
                           hasAttachments: !fields.attachments.isEmpty, actionCount: 1) {
@@ -982,9 +982,9 @@ struct InboxView: View {
             Button(role: .destructive) {
                 mailbox.drafts.remove(draft.id)
             } label: {
-                Label("Supprimer le brouillon", systemImage: "trash")
+                Label("Delete draft", systemImage: "trash")
             }
-            .help("Supprimer le brouillon")
+            .help("Delete draft")
         }
     }
 
@@ -1008,7 +1008,7 @@ struct InboxView: View {
                         if conversations.isEmpty { searchStatus(isListEmpty: true) }
                     } else if conversations.isEmpty {
                         if showsEmptyListProgress {
-                            ProgressView("Chargement de la boîte…")
+                            ProgressView("Loading mailbox…")
                                 .frame(maxWidth: .infinity, minHeight: 140)
                         } else if let emptyTitle {
                             ContentUnavailableView {
@@ -1045,13 +1045,13 @@ struct InboxView: View {
             .frame(maxWidth: .infinity)
         }
         .id(draftsVisible ? "drafts" : mailbox.searchQuery ?? "folder:\(destination)")
-        .accessibilityLabel(draftsVisible ? "Brouillons" : "Conversations")
+        .accessibilityLabel(draftsVisible ? "Drafts" : "Conversations")
     }
 
     private var inboxHeader: some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 8) {
-                Text(draftsVisible ? "Draft" : mailbox.searchQuery == nil ? destination.title : "Résultats de recherche")
+                Text(draftsVisible ? "Draft" : mailbox.searchQuery == nil ? destination.title : "Search results")
                     .font(CourrierFont.sectionTitle)
                     .accessibilityAddTraits(.isHeader)
                 if !draftsVisible && mailbox.searchQuery == nil {
@@ -1061,16 +1061,16 @@ struct InboxView: View {
                 if !mailbox.connected {
                     Spacer(minLength: 8)
                     if canCancelAuthorization {
-                        Button("Annuler l’autorisation", action: cancelAuthorization)
+                        Button("Cancel authorization", action: cancelAuthorization)
                     } else {
-                        Button("Connecter son compte Gmail", action: connectionAction)
+                        Button("Connect your Gmail account", action: connectionAction)
                             .disabled(!canUseConnectionAction)
                     }
                 }
             }
             .frame(minHeight: SidebarLayout.rowHeight)
             if !mailbox.connected || (!mailbox.canSend && !mailbox.canModify) {
-                Text(mailbox.connected ? "Lecture seule" : "Mode démo")
+                Text(mailbox.connected ? "Read-only" : "Demo mode")
                     .font(CourrierFont.callout())
                     .foregroundStyle(accent)
             }
@@ -1080,7 +1080,7 @@ struct InboxView: View {
 
     @ViewBuilder private func searchStatus(isListEmpty: Bool) -> some View {
         if mailbox.searching {
-            ProgressView(isListEmpty ? "Recherche en cours…" : "Chargement des résultats suivants…")
+            ProgressView(isListEmpty ? "Searching…" : "Loading more results…")
                 .controlSize(.small)
                 .frame(maxWidth: .infinity, minHeight: isListEmpty ? 140 : 42)
         } else if let error = mailbox.searchError {
@@ -1088,17 +1088,17 @@ struct InboxView: View {
                 CourrierIcon.warning.label(error)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
-                Button("Réessayer") { mailbox.loadMoreSearchResults() }
+                Button("Try again") { mailbox.loadMoreSearchResults() }
             }
             .font(CourrierFont.callout())
             .padding(.leading, MailboxRowLayout.senderInset)
             .padding(.top, 8)
         } else if mailbox.hasMoreSearchResults {
-            Button("Afficher plus de résultats") { mailbox.loadMoreSearchResults() }
+            Button("Show more results") { mailbox.loadMoreSearchResults() }
                 .frame(maxWidth: .infinity, minHeight: 42)
         } else if isListEmpty {
             ContentUnavailableView {
-                CourrierIcon.search.label("Aucun e-mail trouvé", size: 32)
+                CourrierIcon.search.label("No emails found", size: 32)
             }
             .frame(maxWidth: .infinity)
         }
@@ -1179,19 +1179,19 @@ struct InboxView: View {
             ProgressView()
                 .progressViewStyle(.circular)
                 .controlSize(.small)
-                .accessibilityLabel("Mise à jour de la boîte")
+                .accessibilityLabel("Refreshing mailbox")
         }
     }
 
     @ViewBuilder private var mailboxNotices: some View {
         if let failure = mailbox.drafts.failure {
-            CourrierIcon.warning.label("Brouillons · " + failure)
+            CourrierIcon.warning.label("Drafts · " + failure)
                 .font(CourrierFont.callout())
                 .foregroundStyle(.secondary)
                 .textSelection(.enabled)
         }
         if mailbox.connecting && !mailbox.loading {
-            ProgressView("Autorisation dans le navigateur…")
+            ProgressView("Waiting for browser authorization…")
                 .controlSize(.small)
         }
         if let notice = mailbox.notice {
@@ -1216,19 +1216,19 @@ struct InboxView: View {
                     Text(error)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    Button("Réessayer") {
+                    Button("Try again") {
                         mailbox.retryLoadingMore()
                     }
                 }
                 .padding(.leading, MailboxRowLayout.senderInset)
             } else if isListEmpty && (mailbox.loadingMore || request != nil) {
-                ProgressView("Chargement des conversations suivantes…")
+                ProgressView("Loading more conversations…")
                     .frame(maxWidth: .infinity, minHeight: 140)
             } else if mailbox.loadingMore {
                 ProgressView()
                     .progressViewStyle(.circular)
                     .controlSize(.small)
-                    .accessibilityLabel("Chargement des conversations suivantes")
+                    .accessibilityLabel("Loading more conversations")
                     .frame(maxWidth: .infinity)
             } else {
                 Color.clear.accessibilityHidden(true)
@@ -1244,10 +1244,10 @@ struct InboxView: View {
     }
 
     private var connectionLabel: String {
-        if canCancelAuthorization { return "Annuler l’autorisation" }
-        if mailbox.connected { return "Déconnexion" }
-        if mailbox.demoOnly { return "Démo locale" }
-        return GoogleCredentials.packagedURL == nil ? "Connexion" : "Se connecter avec Google"
+        if canCancelAuthorization { return "Cancel authorization" }
+        if mailbox.connected { return "Sign out" }
+        if mailbox.demoOnly { return "Local demo" }
+        return GoogleCredentials.packagedURL == nil ? "Sign in" : "Sign in with Google"
     }
 
     private var connectionIcon: CourrierIcon {
@@ -1289,8 +1289,8 @@ struct InboxView: View {
 
     private func selectCredentials() {
         let panel = NSOpenPanel()
-        panel.title = "Choisir les identifiants OAuth Google"
-        panel.prompt = "Connecter"
+        panel.title = "Choose Google OAuth credentials"
+        panel.prompt = "Connect"
         panel.allowedContentTypes = [.json]
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
@@ -1412,7 +1412,7 @@ private struct MailboxRefreshButton: View {
             action?()
         } label: {
             Label {
-                Text(loading ? "Actualisation en cours" : "Actualiser la boîte")
+                Text(loading ? "Refreshing" : "Refresh Mailbox")
             } icon: {
                 if loading {
                     ProgressView().controlSize(.small)
@@ -1424,7 +1424,7 @@ private struct MailboxRefreshButton: View {
         .labelStyle(.iconOnly)
         .buttonStyle(RowActionButtonStyle())
         .disabled(action == nil)
-        .help("Actualiser la boîte (⌘R)")
+        .help("Refresh Mailbox (⌘R)")
     }
 }
 
@@ -1478,7 +1478,7 @@ struct MailboxCloseButton: View {
     let action: () -> Void
 
     var body: some View {
-        let title = inSidePeak ? "Fermer le volet" : "Précédent"
+        let title = inSidePeak ? "Close pane" : "Back"
         Button(action: action) {
             Label {
                 Text(title)
@@ -1516,7 +1516,7 @@ private struct SidebarToggleButton: View {
     @ViewState private var isHovered = false
 
     var body: some View {
-        let actionLabel = isVisible ? "Masquer la barre latérale" : "Afficher la barre latérale"
+        let actionLabel = isVisible ? "Hide Sidebar" : "Show Sidebar"
         Button(action: action) {
             icon
                 .frame(width: SidebarLayout.iconCenter * 2, height: 28)
@@ -1534,7 +1534,7 @@ private struct SidebarToggleButton: View {
         }
         .help("\(actionLabel) (⌘B)")
         .accessibilityLabel(actionLabel)
-        .accessibilityHint("Raccourci ⌘B")
+        .accessibilityHint("Keyboard shortcut ⌘B")
     }
 
     private var icon: some View {
@@ -1603,10 +1603,10 @@ private enum MailboxDestination: CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .inbox: "Boîte de réception"
-        case .unread: "Non lus"
-        case .sent: "Envoyés"
-        case .archived: "Archivés"
+        case .inbox: "Inbox"
+        case .unread: "Unread"
+        case .sent: "Sent"
+        case .archived: "Archive"
         }
     }
 
@@ -1672,7 +1672,7 @@ private struct ConversationActions: View {
     }
 
     var body: some View {
-        let readTitle = conversation.unread ? "Marquer comme lu" : "Marquer comme non lu"
+        let readTitle = conversation.unread ? "Mark as read" : "Mark as unread"
         Group {
             Button {
                 mailbox.modify(conversation.id, action: conversation.unread ? .markRead : .markUnread)
@@ -1686,9 +1686,9 @@ private struct ConversationActions: View {
                 Button {
                     mailbox.modify(conversation.id, action: .archive)
                 } label: {
-                    label("Archiver", icon: .archive)
+                    label("Archive", icon: .archive)
                 }
-                .help("Archiver")
+                .help("Archive")
                 .disabled(!mailbox.canChangeConversation)
             }
         }
@@ -1852,7 +1852,7 @@ private struct MailboxRow<Actions: View>: View {
     }
 
     private var accessibilityStatus: Text {
-        let status = unread.map { $0 ? Text("Non lu") : Text("Lu") } ?? Text("Brouillon")
+        let status = unread.map { $0 ? Text("Unread") : Text("Read") } ?? Text("Draft")
         guard let date else { return status }
         let format = Date.FormatStyle.dateTime.day().month(.wide).includingYearIfPast(for: date)
         return Text("\(status), \(date, format: format)")
@@ -1955,10 +1955,10 @@ private struct ReadingView: View {
                 }
                 if let error {
                     Text(error).foregroundStyle(.secondary)
-                    Button("Réessayer") { attempt += 1 }
+                    Button("Try again") { attempt += 1 }
                 } else if let letters {
                     if letters.isEmpty {
-                        Text("Aucun message dans cette conversation.").foregroundStyle(.secondary)
+                        Text("No messages in this conversation.").foregroundStyle(.secondary)
                     }
                     ForEach(letters) { letter in
                         message(letter)
@@ -2055,7 +2055,7 @@ private struct ReadingView: View {
             previewURL = nil
             attachmentRequest = nil
         }
-        .alert("Impossible d’ouvrir la pièce jointe", isPresented: Binding(
+        .alert("Couldn’t open attachment", isPresented: Binding(
             get: { attachmentError != nil },
             set: { if !$0 { attachmentError = nil } }
         )) {
@@ -2077,8 +2077,8 @@ private struct ReadingView: View {
 
             Spacer()
             HStack(spacing: 4) {
-                navigationButton("Conversation précédente", icon: .up, target: previousID)
-                navigationButton("Conversation suivante", icon: .down, target: nextID)
+                navigationButton("Previous conversation", icon: .up, target: previousID)
+                navigationButton("Next conversation", icon: .down, target: nextID)
             }
             .labelStyle(.iconOnly)
             .buttonStyle(RowActionButtonStyle())
@@ -2099,10 +2099,10 @@ private struct ReadingView: View {
 
     private func didSend(_ sent: SentMail) {
         if sent.threadId == conversation.id {
-            sendNotice = "Message envoyé dans cette conversation."
+            sendNotice = "Message sent in this conversation."
             attempt += 1
         } else {
-            sendNotice = "Gmail a envoyé le message dans une autre conversation."
+            sendNotice = "Gmail sent the message in a different conversation."
         }
         Task { await mailbox.refresh() }
     }
@@ -2132,7 +2132,7 @@ private struct ReadingView: View {
                             .accessibilityHidden(true)
                     }
                     if folder == .sent, let recipient = letter.sentTo {
-                        Text(verbatim: "À \(recipient)")
+                        Text(verbatim: "To \(recipient)")
                     } else {
                         let sender = MailSender(letter.sender)
                         let label = Text(verbatim: sender.label)
@@ -2174,11 +2174,11 @@ private struct ReadingView: View {
                             .truncationMode(.middle)
                     }
                     .buttonStyle(.bordered)
-                    .help("Ouvrir \(attachment.filename) avec Coup d’œil")
+                    .help("Open \(attachment.filename) in Quick Look")
                     .disabled(attachmentRequest != nil || previewURL != nil)
                     if attachmentRequest == request {
                         ProgressView().controlSize(.small)
-                            .accessibilityLabel("Chargement de la pièce jointe")
+                            .accessibilityLabel("Loading attachment")
                     }
                 }
             }

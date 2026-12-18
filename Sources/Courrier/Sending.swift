@@ -3,7 +3,7 @@ import Foundation
 enum MailAction: Codable, Sendable {
     case reply, forward
 
-    var title: String { self == .reply ? "Répondre" : "Transférer" }
+    var title: String { self == .reply ? "Reply" : "Forward" }
 }
 
 struct MailEnvelope: Codable, Sendable {
@@ -174,18 +174,18 @@ enum MailSendError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .recipients: "Saisis une adresse valide par destinataire, séparée par une virgule."
-        case .sender: "Impossible de déterminer une adresse d’expéditeur Gmail valide."
-        case .emptyReply: "Écris une réponse avant de l’envoyer."
-        case .emptyFeedback: "Écris un message avant de l’envoyer."
-        case .missingThread: "Ce message n’a pas de référence utilisable pour un envoi dans le même fil."
-        case .missingOriginal: "Impossible de récupérer le message d’origine pour le joindre au transfert."
-        case .permission: "Gmail demande une autorisation d’envoi. Clique sur Autoriser l’envoi."
-        case .tooLarge: "Le message à envoyer dépasse la taille acceptée par Gmail."
-        case .attachmentsTooLarge: "La taille totale des pièces jointes dépasse 25 Mo."
-        case .unreadableAttachment(let filename): "Impossible de lire le fichier « \(filename) »."
-        case .uncertain: "Gmail n’a pas confirmé l’envoi. Vérifie les messages envoyés avant de réessayer."
-        case .rejected(let status): "Gmail a refusé l’envoi (HTTP \(status))."
+        case .recipients: "Enter a valid email address for each recipient, separated by commas."
+        case .sender: "Couldn’t find a valid Gmail sender address."
+        case .emptyReply: "Write a reply before sending."
+        case .emptyFeedback: "Write a message before sending."
+        case .missingThread: "This message has no valid reference for replying in the same conversation."
+        case .missingOriginal: "Couldn’t retrieve the original message to attach to the forwarded email."
+        case .permission: "Gmail requires permission to send mail. Click “Allow sending”."
+        case .tooLarge: "This message exceeds Gmail’s size limit."
+        case .attachmentsTooLarge: "Attachments exceed the 25 MB limit."
+        case .unreadableAttachment(let filename): "Couldn’t read the file “\(filename)”."
+        case .uncertain: "Gmail hasn’t confirmed delivery. Check your Sent folder before trying again."
+        case .rejected(let status): "Gmail rejected the message (HTTP \(status))."
         }
     }
 }
@@ -281,7 +281,7 @@ struct MailComposition: Identifiable, Codable, Sendable {
                 throw MailSendError.missingOriginal
             }
             forwarded = message
-            let quote = "Message transféré\nDe : \(thread.letter.sender)\nObjet : \(thread.envelope.subject)\n\n\(thread.letter.text)"
+            let quote = "Forwarded message\nFrom: \(thread.letter.sender)\nSubject: \(thread.envelope.subject)\n\n\(thread.letter.text)"
             text = note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? quote : note + "\n\n" + quote
         } else {
             forwarded = nil
@@ -297,8 +297,8 @@ struct MailComposition: Identifiable, Codable, Sendable {
             + delimiter + "\r\n" + Self.textPart(text)
         var data = Data(beginning.utf8)
         if let forwarded {
-            let originalHeaders = "Content-Type: message/rfc822; name=\"message-original.eml\"\r\n"
-                + "Content-Disposition: attachment; filename=\"message-original.eml\"\r\n"
+            let originalHeaders = "Content-Type: message/rfc822; name=\"original-message.eml\"\r\n"
+                + "Content-Disposition: attachment; filename=\"original-message.eml\"\r\n"
                 + "Content-Transfer-Encoding: 8bit\r\n\r\n"
             data.append(contentsOf: (delimiter + "\r\n" + originalHeaders).utf8)
             data.append(forwarded)

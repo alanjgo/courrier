@@ -25,7 +25,7 @@ struct FeedbackSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let recipient = MailComposition.feedbackRecipient {
-                Text("À : " + recipient).foregroundStyle(.secondary)
+                Text("To: " + recipient).foregroundStyle(.secondary)
             }
             HStack(alignment: .bottom, spacing: 8) {
                 messageField
@@ -49,8 +49,8 @@ struct FeedbackSettings: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(!canSend)
-                .accessibilityLabel(draft.status == .sending ? "Envoi en cours" : "Envoyer le feedback")
-                .help("Envoyer le feedback")
+                .accessibilityLabel(draft.status == .sending ? "Sending" : "Send feedback")
+                .help("Send feedback")
             }
             .padding(.leading, 14)
             .padding([.vertical, .trailing], 4)
@@ -84,8 +84,8 @@ struct FeedbackSettings: View {
             .overlay {
                 TextEditor(text: $draft.note)
                     .scrollIndicators(.never)
-                    .modifier(ComposeMessageStyle(placeholder: "Écrire un commentaire…", isEmpty: draft.note.isEmpty))
-                    .accessibilityLabel("Message de feedback")
+                    .modifier(ComposeMessageStyle(placeholder: "Write a comment…", isEmpty: draft.note.isEmpty))
+                    .accessibilityLabel("Feedback message")
                     .disabled(draft.status == .sending)
             }
             .padding(.vertical, 4)
@@ -95,18 +95,18 @@ struct FeedbackSettings: View {
         if case .failed(let message) = draft.status {
             CourrierIcon.warning.label(message)
         } else if draft.status == .sent {
-            CourrierIcon.check.label("Feedback envoyé.")
+            CourrierIcon.check.label("Feedback sent.")
         }
 
         if !mailbox.connected && !mailbox.restoring {
-            Text("Mode démo · Envoi indisponible")
+            Text("Demo mode · Sending unavailable")
         } else if mailbox.connected && !mailbox.canSend {
             if mailbox.connecting {
-                ProgressView("Autorisation dans le navigateur…").controlSize(.small)
-                Button("Annuler l’autorisation", action: cancelAuthorization)
+                ProgressView("Waiting for browser authorization…").controlSize(.small)
+                Button("Cancel authorization", action: cancelAuthorization)
             } else {
                 if let notice = mailbox.notice { Text(notice) }
-                Button("Autoriser l’envoi", action: authorizeSending)
+                Button("Allow sending", action: authorizeSending)
             }
         }
     }

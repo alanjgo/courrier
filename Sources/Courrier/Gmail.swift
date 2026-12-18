@@ -77,7 +77,7 @@ struct MailSender {
             return
         }
         self.address = address
-        label = name.isEmpty ? address ?? "Expéditeur inconnu" : name
+        label = name.isEmpty ? address ?? "Unknown sender" : name
     }
 }
 
@@ -114,7 +114,7 @@ enum MailAttachmentError: LocalizedError {
     case unavailable
 
     var errorDescription: String? {
-        "Le fichier est indisponible."
+        "The file is unavailable."
     }
 }
 
@@ -125,12 +125,12 @@ enum GmailError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .status(401): "Gmail a expiré la session. Reconnecte ton compte."
-        case .status(403): "Accès refusé par Gmail. Vérifie que l’API Gmail est activée et que l’action est autorisée."
-        case .status(404): "Cette conversation n’est plus disponible. Actualise la boîte."
-        case .status(429), .rateLimited: "Gmail limite temporairement les requêtes. Réessaie dans un instant."
-        case .status(let code): "Gmail est indisponible (HTTP \(code))."
-        case .modificationPermission: "Clique sur « Autoriser les modifications » pour modifier cette conversation."
+        case .status(401): "Your Gmail session expired. Reconnect your account."
+        case .status(403): "Gmail denied access. Check that the Gmail API is enabled and you have permission to perform this action."
+        case .status(404): "This conversation is no longer available. Refresh your mailbox."
+        case .status(429), .rateLimited: "Gmail is temporarily limiting requests. Try again in a moment."
+        case .status(let code): "Gmail is unavailable (HTTP \(code))."
+        case .modificationPermission: "Click “Allow changes” to edit this conversation."
         }
     }
 }
@@ -324,7 +324,7 @@ struct GmailClient: Sendable {
             guard labels.contains("INBOX"), labels.isDisjoint(with: ["SPAM", "TRASH", "DRAFT"]) else { return nil }
             let sender = MailSender(message.payload?.header("From")).label
             let subject = MailEnvelope.headerLine(message.payload?.header("Subject") ?? "")
-            return IncomingMail(id: id, sender: sender, subject: subject.isEmpty ? "Sans objet" : subject)
+            return IncomingMail(id: id, sender: sender, subject: subject.isEmpty ? "No subject" : subject)
         } catch GmailError.status(404) {
             return nil
         }
@@ -658,7 +658,7 @@ struct GmailThread: Decodable {
         let threadSnippet = matching.count == messages.count ? snippet ?? fallbackSnippet : nil
         return Conversation(
             id: id,
-            subject: latest.payload?.header("Subject") ?? matching.first?.payload?.header("Subject") ?? "Sans objet",
+            subject: latest.payload?.header("Subject") ?? matching.first?.payload?.header("Subject") ?? "No subject",
             correspondent: showsRecipients ? latest.recipientLabel : MailSender(latest.payload?.header("From")).label,
             snippet: (latest.snippet ?? threadSnippet ?? "").mailSnippet,
             date: latest.date,
@@ -687,7 +687,7 @@ struct GmailThread: Decodable {
                 let addresses = MailAddress.fromHeader(payload?.header(field))
                 if !addresses.isEmpty { return addresses.joined(separator: ", ") }
             }
-            return "Destinataire inconnu"
+            return "Unknown recipient"
         }
 
         var recipientContacts: [RecipientContact] {
@@ -708,7 +708,7 @@ struct GmailThread: Decodable {
                                         references: payload?.header("References"), previousReply: payload?.header("In-Reply-To"),
                                         sender: payload?.header("From"), replyTo: payload?.header("Reply-To"),
                                         to: to, cc: payload?.header("Cc"), sentByMe: sentByMe)
-            return Letter(id: id, sender: payload?.header("From") ?? "Expéditeur inconnu",
+            return Letter(id: id, sender: payload?.header("From") ?? "Unknown sender",
                           date: date, text: plainText ?? snippet?.mailSnippet ?? "", previewOnly: plainText == nil,
                           sentTo: sentByMe ? recipientLabel : nil, envelope: envelope,
                           recipientLogoDomain: sentByMe ? LogoDomain.fromHeader(to) : nil)
@@ -780,9 +780,9 @@ struct GmailThread: Decodable {
 
         private var unnamedAttachmentFilename: String {
             guard let mimeType, let ext = UTType(mimeType: mimeType)?.preferredFilenameExtension else {
-                return "Pièce jointe"
+                return "Attachment"
             }
-            return "Pièce jointe.\(ext)"
+            return "Attachment.\(ext)"
         }
 
         private var isExplicitAttachment: Bool {

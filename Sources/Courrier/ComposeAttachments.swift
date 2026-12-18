@@ -24,11 +24,11 @@ struct ComposeAttachmentButton: View {
         }
         .buttonStyle(RowActionButtonStyle())
         .disabled(importing)
-        .accessibilityLabel("Joindre des fichiers")
-        .help("Joindre des fichiers")
+        .accessibilityLabel("Attach Files")
+        .help("Attach Files")
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.data], allowsMultipleSelection: true,
                       onCompletion: importFiles, onCancellation: { importing = false })
-        .alert("Impossible d’ajouter les pièces jointes", isPresented: $showingError) {
+        .alert("Couldn’t add attachments", isPresented: $showingError) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(error)
@@ -80,8 +80,8 @@ struct ComposeAttachmentList: View {
                             .foregroundStyle(.secondary)
                     }
                     .buttonStyle(RowActionButtonStyle())
-                    .accessibilityLabel("Retirer \(attachment.filename)")
-                    .help("Retirer \(attachment.filename)")
+                    .accessibilityLabel("Remove \(attachment.filename)")
+                    .help("Remove \(attachment.filename)")
                 }
             }
         }

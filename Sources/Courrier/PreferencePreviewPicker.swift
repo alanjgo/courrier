@@ -56,7 +56,7 @@ extension Image {
         guard let url = Bundle.courrierResources.url(forResource: name, withExtension: "png",
                                                      subdirectory: "DemoPreviews"),
               let image = NSImage(contentsOf: url) else {
-            preconditionFailure("Aperçu de la démo manquant : \(name)")
+            preconditionFailure("Missing demo preview: \(name)")
         }
         return Image(nsImage: image)
     }

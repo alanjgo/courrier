@@ -10,12 +10,12 @@ enum SignInError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .desktopCredentials: "Sélectionne le fichier JSON d’un client OAuth Google de type Application de bureau."
-        case .browser: "Impossible d’ouvrir la page de connexion dans ton navigateur."
-        case .timeout: "La connexion a expiré. Relance-la depuis Courrier."
-        case .refused: "Google n’a pas autorisé la lecture des mails."
-        case .token: "Google n’a pas accepté la connexion. Vérifie le client OAuth et réessaie."
-        case .expired: "L’autorisation a expiré. Reconnecte ton compte Gmail."
+        case .desktopCredentials: "Select the JSON file for a Google OAuth client of type Desktop app."
+        case .browser: "Couldn’t open the sign-in page in your browser."
+        case .timeout: "Sign-in timed out. Try again from Courrier."
+        case .refused: "Google didn’t grant permission to read your mail."
+        case .token: "Google rejected the sign-in request. Check your OAuth client and try again."
+        case .expired: "Authorization expired. Reconnect your Gmail account."
         }
     }
 }
@@ -27,9 +27,9 @@ enum KeychainFailure: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .access(let action, let status):
-            "Le trousseau macOS a refusé \(action) (code \(status))."
+            "macOS Keychain denied the request to \(action) (code \(status))."
         case .unreadable:
-            "Les données de connexion dans le trousseau sont illisibles. Reconnecte Gmail."
+            "Couldn’t read your sign-in details from Keychain. Reconnect Gmail."
         }
     }
 }
@@ -294,7 +294,7 @@ final class GoogleAuth: MailAuthorization {
             let status = SecItemCopyMatching(query as CFDictionary, &result)
             if status == errSecItemNotFound { return nil }
             guard status == errSecSuccess else {
-                throw KeychainFailure.access(action: "la lecture de la connexion", status: status)
+                throw KeychainFailure.access(action: "read your sign-in details", status: status)
             }
             guard let data = result as? Data, let account = try? JSONDecoder().decode(Self.self, from: data) else {
                 throw KeychainFailure.unreadable
@@ -315,14 +315,14 @@ final class GoogleAuth: MailAuthorization {
                 }
             }
             guard status == errSecSuccess else {
-                throw KeychainFailure.access(action: "l’enregistrement de la connexion", status: status)
+                throw KeychainFailure.access(action: "save your sign-in details", status: status)
             }
         }
 
         static func remove() throws {
             let status = SecItemDelete(keychainQuery as CFDictionary)
             guard status == errSecSuccess || status == errSecItemNotFound else {
-                throw KeychainFailure.access(action: "la suppression de la connexion", status: status)
+                throw KeychainFailure.access(action: "delete your sign-in details", status: status)
             }
         }
 
@@ -339,7 +339,7 @@ final class GoogleAuth: MailAuthorization {
             var result: CFTypeRef?
             let status = SecItemCopyMatching(query as CFDictionary, &result)
             if status == errSecItemNotFound { return nil }
-            try checkNotificationAccess(status, action: "la lecture de la connexion en arrière-plan")
+            try checkNotificationAccess(status, action: "read your sign-in details in the background")
             guard let data = result as? Data, let account = try? JSONDecoder().decode(Self.self, from: data) else {
                 throw KeychainFailure.unreadable
             }
@@ -353,7 +353,7 @@ final class GoogleAuth: MailAuthorization {
             query[kSecReturnAttributes as String] = true
             var result: CFTypeRef?
             let status = SecItemCopyMatching(query as CFDictionary, &result)
-            let action = "l’autorisation de Courrier Notifications"
+            let action = "grant access to Courrier Notifications"
             if status == errSecSuccess {
                 let attributes = result as? [String: Any]
                 if attributes?[kSecAttrGeneric as String] as? Data == revision {
@@ -392,7 +392,7 @@ final class GoogleAuth: MailAuthorization {
         static func removeNotificationAccess() throws {
             let status = SecItemDelete(notificationQuery as CFDictionary)
             if status != errSecItemNotFound {
-                try checkNotificationAccess(status, action: "le retrait de l’accès de Courrier Notifications")
+                try checkNotificationAccess(status, action: "revoke access for Courrier Notifications")
             }
         }
 
@@ -463,7 +463,7 @@ final class OAuthCallback {
                 guard let self, self.continuation != nil, error == nil else { connection.cancel(); return }
                 let received = buffer + (data ?? Data())
                 if received.count > 16_384 {
-                    self.respond(connection, status: "400 Bad Request", message: "Requête invalide.")
+                    self.respond(connection, status: "400 Bad Request", message: "Invalid request.")
                 } else if received.range(of: Data("\r\n\r\n".utf8)) != nil {
                     self.handle(connection, request: String(decoding: received, as: UTF8.self))
                 } else if ended {
@@ -482,22 +482,22 @@ final class OAuthCallback {
               let query = URLComponents(string: String(line[1]))?.queryItems,
               query.filter({ $0.name == "state" }).map(\.value) == [state],
               let redirect else {
-            respond(connection, status: "400 Bad Request", message: "Retour de connexion invalide.")
+            respond(connection, status: "400 Bad Request", message: "Invalid sign-in response.")
             return
         }
         let code = query.first { $0.name == "code" }?.value
         guard let code, !code.isEmpty else {
             if query.contains(where: { $0.name == "error" }) {
                 acceptedCallback = true
-                respond(connection, status: "200 OK", message: "Connexion annulée. Tu peux revenir dans Courrier.")
+                respond(connection, status: "200 OK", message: "Sign-in canceled. You can return to Courrier.")
                 finish(.failure(SignInError.refused))
             } else {
-                respond(connection, status: "400 Bad Request", message: "Code de connexion manquant.")
+                respond(connection, status: "400 Bad Request", message: "Missing sign-in code.")
             }
             return
         }
         acceptedCallback = true
-        respond(connection, status: "200 OK", message: "Tu peux revenir dans Courrier.")
+        respond(connection, status: "200 OK", message: "You can return to Courrier.")
         finish(.success((code, redirect)))
     }
 

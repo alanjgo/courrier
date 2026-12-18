@@ -227,7 +227,7 @@ final class Mailbox {
         do {
             let credentials = try file.map(GoogleCredentials.read(from:))
             let storageError = try await auth.connect(credentials: credentials)
-            sessionNotice = storageError.map { "Session temporaire. Reconnexion requise au prochain lancement. \($0)" }
+            sessionNotice = storageError.map { "Temporary session. You’ll need to sign in again next time you open Courrier. \($0)" }
             // The OAuth chooser can switch accounts even when reusing the same client.
             connected = true
             canSend = auth.canSend
@@ -235,9 +235,9 @@ final class Mailbox {
             try await openAccount()
             if notice == nil {
                 if !canSend && !canModify {
-                    accountNotice = "Google a accordé la lecture seule."
+                    accountNotice = "Google granted read-only access."
                 } else if !canModify {
-                    accountNotice = "Autorise les modifications pour archiver et changer l’état de lecture."
+                    accountNotice = "Allow changes to archive conversations and mark them as read or unread."
                 }
             }
         } catch is CancellationError {
@@ -352,7 +352,7 @@ final class Mailbox {
                            nextPageToken: list.nextPageToken, rebasePagination: list.rebasePagination,
                            logoDomainsResolved: !list.needsLogoDomainRefresh)
         } catch {
-            sessionNotice = "Le cache local est indisponible. " + error.localizedDescription
+            sessionNotice = "Local cache unavailable. " + error.localizedDescription
         }
     }
 
@@ -602,7 +602,7 @@ final class Mailbox {
         do {
             try cache.saveRecipients(updated.contacts, account: account)
         } catch {
-            sessionNotice = "Le carnet de destinataires local est indisponible. " + error.localizedDescription
+            sessionNotice = "Local address book unavailable. " + error.localizedDescription
         }
     }
 
@@ -652,26 +652,26 @@ enum DemoMail {
 
     private static let anchor = Date()
     private static let samples = [
-        Sample(id: "demo-1", subject: "Une table pour samedi", sender: "Camille Moreau", age: 3_600, unread: true,
-               body: "On a une table pour quatre samedi à 19 h 30, près de la fenêtre.\n\nJ’ai réservé à mon nom. Si tu arrives en avance, je serai à la librairie au coin de la rue.\n\nÀ samedi,\nCamille"),
-        Sample(id: "demo-2", subject: "Les photos de la côte", sender: "Nora Benali", age: 19_200, unread: true,
-               body: "J’ai retrouvé les photos de notre balade. Sur la dernière, on voit le phare à travers la brume. Je te la montrerai dimanche."),
-        Sample(id: "demo-3", subject: "Le programme de décembre", sender: "Cinéma du quartier", age: 92_400, unread: false,
-               body: "Les séances du dimanche matin reprennent en décembre. Le programme complet sera disponible à l’accueil à partir de jeudi."),
-        Sample(id: "demo-4", subject: "La recette du pain", sender: "Julien Robert", age: 182_000, unread: false,
-               body: "Je laisse la pâte au frais toute la nuit. Si tu veux essayer, commence avec 500 g de farine et ajoute l’eau petit à petit."),
-        Sample(id: "demo-5", subject: "Visite de l’atelier", sender: "Lou Bernard", age: 278_000, unread: false,
-               body: "L’atelier sera ouvert vendredi entre midi et deux. Passe quand tu veux, la porte sur la cour est la plus facile à trouver.")
+        Sample(id: "demo-1", subject: "Dinner on Saturday", sender: "Camille Moreau", age: 3_600, unread: true,
+               body: "We have a table for four by the window on Saturday at 7:30 PM.\n\nIt’s under my name. If you get there early, I’ll be at the bookstore on the corner.\n\nSee you Saturday,\nCamille"),
+        Sample(id: "demo-2", subject: "Photos from the coast", sender: "Nora Benali", age: 19_200, unread: true,
+               body: "I found the photos from our walk. You can see the lighthouse through the mist in the last one. I’ll show it to you on Sunday."),
+        Sample(id: "demo-3", subject: "December screenings", sender: "Neighborhood Cinema", age: 92_400, unread: false,
+               body: "Sunday morning screenings return in December. You can pick up the full schedule at the box office starting Thursday."),
+        Sample(id: "demo-4", subject: "Bread recipe", sender: "Julien Robert", age: 182_000, unread: false,
+               body: "I leave the dough in the fridge overnight. If you want to try it, start with 500 g of flour and add the water a little at a time."),
+        Sample(id: "demo-5", subject: "Open studio", sender: "Lou Bernard", age: 278_000, unread: false,
+               body: "The studio will be open on Friday from noon to two. Drop by anytime. The courtyard entrance is the easiest to find.")
     ]
 
-    private static let archivedSample = Sample(id: "demo-6", subject: "Le livre est arrivé", sender: "Librairie du passage",
-                                               age: 432_000, unread: false, body: "Le livre que tu as réservé t’attend à la librairie.")
+    private static let archivedSample = Sample(id: "demo-6", subject: "Your book is here", sender: "Passage Books",
+                                               age: 432_000, unread: false, body: "The book you reserved is ready for pickup at the bookstore.")
     static let conversations = samples.map(\.conversation)
     static let archivedConversations = [archivedSample.conversation]
 
     private static let reservationRequest = Letter(
         id: "demo-earlier", sender: "Alex Martin", date: samples[0].date.addingTimeInterval(-3_600),
-        text: "Salut Camille, tu as réussi à réserver pour samedi ?", previewOnly: false,
+        text: "Hi Camille, did you manage to get a table for Saturday?", previewOnly: false,
         sentTo: "camille@example.test",
         envelope: MailEnvelope(subject: samples[0].subject, messageID: "<reservation@example.test>",
                                references: nil, previousReply: nil, sender: "alex@example.test",
@@ -687,15 +687,15 @@ enum DemoMail {
     static let letters: [String: [Letter]] = Dictionary(uniqueKeysWithValues: (samples + [archivedSample]).map { sample in
         var latest = Letter(id: sample.id, sender: sample.sender, date: sample.date, text: sample.body, previewOnly: false)
         let firstName = sample.sender.components(separatedBy: " ")[0].folding(
-            options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR"))
+            options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en_US"))
         latest.envelope = MailEnvelope(subject: sample.subject, messageID: "<\(sample.id)@example.test>",
                                        references: nil, previousReply: nil, sender: "\(firstName)@example.test",
                                        replyTo: nil, to: "alex@example.test",
                                        cc: sample.id == "demo-2" ? "Camille Moreau <camille@example.test>" : nil,
                                        sentByMe: false)
         if sample.id == "demo-4" {
-            let recipe = "Recette du pain\n\nMélange 500 g de farine, 350 ml d’eau, 10 g de sel et 2 g de levure sèche.\nLaisse la pâte au frais toute la nuit.\nFaçonne le pain, puis fais-le cuire environ 40 minutes à 230 °C.\n"
-            latest.attachments = [MailAttachment(id: 0, filename: "Recette du pain.txt",
+            let recipe = "Bread recipe\n\nMix 500 g of flour, 350 ml of water, 10 g of salt, and 2 g of dry yeast.\nRefrigerate the dough overnight.\nShape the loaf and bake for about 40 minutes at 230 °C.\n"
+            latest.attachments = [MailAttachment(id: 0, filename: "Bread recipe.txt",
                                                  source: .inline(Data(recipe.utf8).base64URL))]
         }
         return (sample.id, sample.id == "demo-1" ? [reservationRequest, latest] : [latest])

@@ -15,22 +15,22 @@ struct ShortcutSettings: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            section("Boîte et conversations", shortcuts: [
-                Shortcut("Ouvrir les réglages", "⌘ ,", spokenKeys: "Commande virgule"),
-                Shortcut("Nouveau message", "⌘ N", spokenKeys: "Commande N"),
-                Shortcut("Actualiser la boîte", "⌘ R", spokenKeys: "Commande R"),
-                Shortcut("Afficher ou masquer la barre latérale", "⌘ B", spokenKeys: "Commande B"),
-                Shortcut("Conversation précédente", "↑", spokenKeys: "Flèche vers le haut"),
-                Shortcut("Conversation suivante", "↓", spokenKeys: "Flèche vers le bas"),
-                Shortcut("Archiver la conversation ouverte", "⌫", spokenKeys: "Effacement arrière"),
-                Shortcut("Revenir à la liste en vue compacte", "⌘ [", spokenKeys: "Commande crochet ouvrant"),
-                Shortcut("Fermer la conversation en Side peak", "Échap", spokenKeys: "Échap")
+            section("Mailbox and conversations", shortcuts: [
+                Shortcut("Open settings", "⌘ ,", spokenKeys: "Command comma"),
+                Shortcut("New Message", "⌘ N", spokenKeys: "Command N"),
+                Shortcut("Refresh Mailbox", "⌘ R", spokenKeys: "Command R"),
+                Shortcut("Toggle sidebar", "⌘ B", spokenKeys: "Command B"),
+                Shortcut("Previous conversation", "↑", spokenKeys: "Up arrow"),
+                Shortcut("Next conversation", "↓", spokenKeys: "Down arrow"),
+                Shortcut("Archive the open conversation", "⌫", spokenKeys: "Delete"),
+                Shortcut("Return to the list in compact view", "⌘ [", spokenKeys: "Command left bracket"),
+                Shortcut("Close the conversation in the side pane", "Escape", spokenKeys: "Escape")
             ])
 
-            section("Recherche", shortcuts: [
-                Shortcut("Accéder au champ de recherche", "/", spokenKeys: "Barre oblique"),
-                Shortcut("Quitter le champ de recherche", "↩", spokenKeys: "Retour"),
-                Shortcut("Effacer la recherche ou quitter le champ vide", "Échap", spokenKeys: "Échap")
+            section("Search", shortcuts: [
+                Shortcut("Focus the search field", "/", spokenKeys: "Slash"),
+                Shortcut("Leave the search field", "↩", spokenKeys: "Return"),
+                Shortcut("Clear the search or leave an empty search field", "Escape", spokenKeys: "Escape")
             ])
         }
     }

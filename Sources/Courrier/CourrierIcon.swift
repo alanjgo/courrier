@@ -39,7 +39,7 @@ enum CourrierIcon: String, CaseIterable {
             guard let url = Bundle.courrierResources.url(forResource: icon.rawValue, withExtension: "svg",
                                                          subdirectory: "Icons"),
                   let image = NSImage(contentsOf: url) else {
-                preconditionFailure("Icône manquante : \(icon.rawValue)")
+                preconditionFailure("Missing icon: \(icon.rawValue)")
             }
             image.size = NSSize(width: 16, height: 16)
             image.isTemplate = true

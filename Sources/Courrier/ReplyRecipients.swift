@@ -33,13 +33,13 @@ struct ReplyRecipients: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Text("À").font(CourrierFont.recipientLabel)
+                Text("To").font(CourrierFont.recipientLabel)
                     .padding(.trailing, 6)
                     .accessibilityHidden(true)
                 let addresses = try? MailAddress.recipients(draft.recipients)
                 if focus == .to || (letter.envelope != nil && addresses == nil) {
-                    TextField("Adresses séparées par des virgules", text: $draft.recipients)
-                        .accessibilityLabel("Destinataires")
+                    TextField("Separate addresses with commas", text: $draft.recipients)
+                        .accessibilityLabel("Recipients")
                         .focused($focus, equals: .to)
                         .onSubmit(focusMessage)
                 } else {
@@ -50,11 +50,11 @@ struct ReplyRecipients: View {
             }
             .zIndex(2)
             if let cc = Binding($draft.cc) {
-                copyField("Cc", label: "Copie", text: cc, field: .cc)
+                copyField("Cc", label: "Carbon copy", text: cc, field: .cc)
                     .zIndex(1)
             }
             if let bcc = Binding($draft.bcc) {
-                copyField("Cci", label: "Copie cachée", text: bcc, field: .bcc)
+                copyField("Bcc", label: "Blind carbon copy", text: bcc, field: .bcc)
             }
         }
         .font(CourrierFont.body)
@@ -64,17 +64,17 @@ struct ReplyRecipients: View {
     private var options: some View {
         Menu {
             if let envelope = letter.envelope, let all = envelope.replyAll(excluding: mailbox.replyAccount) {
-                Button("Répondre à tous", systemImage: "arrowshape.turn.up.left.2") {
+                Button("Reply all", systemImage: "arrowshape.turn.up.left.2") {
                     draft.includeRecipients(to: all.to, cc: all.cc, replacing: envelope.replyAddresses)
                 }
             }
-            Button("Transférer", systemImage: "arrowshape.turn.up.right", action: forward)
+            Button("Forward", systemImage: "arrowshape.turn.up.right", action: forward)
             Divider()
-            Button("Ajouter en copie", systemImage: "person.badge.plus") {
+            Button("Add Cc", systemImage: "person.badge.plus") {
                 if draft.cc == nil { draft.cc = "" }
                 focus = .cc
             }
-            Button("Ajouter en copie cachée", systemImage: "eye.slash") {
+            Button("Add Bcc", systemImage: "eye.slash") {
                 if draft.bcc == nil { draft.bcc = "" }
                 focus = .bcc
             }
@@ -88,8 +88,8 @@ struct ReplyRecipients: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .accessibilityLabel("Options de réponse")
-        .help("Options de réponse")
+        .accessibilityLabel("Reply options")
+        .help("Reply options")
     }
 
     private func copyField(_ title: String, label: String, text: Binding<String>, field: Field) -> some View {
@@ -98,7 +98,7 @@ struct ReplyRecipients: View {
         return HStack(spacing: 12) {
             Text(title).font(CourrierFont.recipientLabel).foregroundStyle(.secondary)
             RecipientField(mailbox: mailbox, text: text, disabled: !isEnabled, isCompact: true,
-                           autofocus: focus == field, label: label, placeholder: "Nom ou adresse e-mail",
+                           autofocus: focus == field, label: label, placeholder: "Name or email address",
                            excludedAddresses: excluded) {
                 if field == .cc && draft.bcc != nil { focus = .bcc }
                 else { focusMessage() }
@@ -111,7 +111,7 @@ struct ReplyRecipients: View {
                     CourrierIcon.close.image(size: 12)
                 }
                 .buttonStyle(RowActionButtonStyle())
-                .accessibilityLabel("Masquer le champ \(title)")
+                .accessibilityLabel("Hide \(title) field")
             }
         }
         .frame(minHeight: 24)
@@ -147,7 +147,7 @@ private struct ReplyContact: View {
         .accessibilityValue(addresses.joined(separator: ", "))
         .accessibilityActions {
             ForEach(addresses, id: \.self) { address in
-                Button("Copier \(address)") { copy(address) }
+                Button("Copy \(address)") { copy(address) }
             }
         }
         .overlay(alignment: .topLeading) {
@@ -186,7 +186,7 @@ private struct ReplyContact: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .help(copied == address ? "Adresse copiée" : "Copier l’adresse e-mail")
+                    .help(copied == address ? "Address copied" : "Copy email address")
                 }
             }
         }
