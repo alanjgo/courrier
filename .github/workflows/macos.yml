@@ -1,0 +1,15 @@
+name: Vérifications macOS
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: swift --version
+      - run: ./Tests/verifier.sh
+      - run: swift build -c release --build-system native --product Courrier
