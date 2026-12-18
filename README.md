@@ -12,7 +12,7 @@ Installe Xcode ou les outils en ligne de commande Apple avec le SDK macOS et Swi
 ./demo.sh
 ```
 
-La démo démarre avec des messages fictifs, sans compte Gmail, clé API ni certificat Apple. Elle ignore toute session enregistrée et bloque la connexion, les logos distants et le service de notifications. Les brouillons de démo peuvent persister sur ce Mac. Quitte avec ⌘Q.
+La démo démarre avec des messages fictifs, sans compte Gmail, clé API ni certificat Apple. Elle ignore toute session enregistrée et bloque la connexion, les logos distants et le service de notifications.
 
 ## Utiliser Gmail
 
