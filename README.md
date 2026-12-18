@@ -1,86 +1,108 @@
 # Courrier
 
-Client Gmail pour macOS 14 et versions ultérieures, écrit en Swift et SwiftUI. Courrier permet de lire, rechercher, archiver et envoyer des messages. Les brouillons restent sur le Mac.
+Courrier is a Gmail client for macOS 14 and later, built with Swift and SwiftUI. Read, search, archive, and send email. Drafts stay on your Mac.
 
-[Licence MIT](LICENSE) · [Contribuer](CONTRIBUTING.md) · [Confidentialité](PRIVACY.md) · [Sécurité](SECURITY.md) · [Ressources tierces](THIRD_PARTY_NOTICES.md)
+[MIT license](LICENSE) · [Contributing](CONTRIBUTING.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-## Essayer la démo
+## Try the demo
 
-Installe Xcode ou les outils en ligne de commande Apple avec le SDK macOS et Swift 5.10 ou ultérieur. Depuis la racine du projet, exécute
+Install Xcode or Apple's Command Line Tools with the macOS SDK and Swift 5.10 or later. From the project root, run
 
 ```sh
 ./demo.sh
 ```
 
-La démo démarre avec des messages fictifs, sans compte Gmail, clé API ni certificat Apple. Elle ignore toute session enregistrée et bloque la connexion, les logos distants et le service de notifications.
+The demo opens a sample inbox. You don't need a Gmail account, an API key, or an Apple signing certificate. The demo ignores saved sessions and disables sign-in, remote logos, and background notifications.
 
-## Utiliser Gmail
+## Use Gmail
 
-Par défaut, cette version utilise l’identifiant `local.courrier.community`. Elle ne reprend pas les comptes ni les brouillons de la version de prévisualisation. Les copies compilées avec ce même identifiant partagent leurs données. Vérifie le code avant de lancer une copie modifiée.
+By default, Courrier uses the identifier `local.courrier.community`. This keeps your accounts and drafts separate from those in the preview build. Builds with the same identifier share data, so review the code before running a modified copy.
 
-Courrier et son service de notifications utilisent un certificat **Apple Development**. Si tu n’en as pas, crée-le dans **Xcode → Settings → Accounts → Manage Certificates…** avec ton compte Apple. Une équipe personnelle gratuite suffit pour cet usage local. Si plusieurs certificats sont installés, affiche leurs empreintes avec `security find-identity -v -p codesigning`, puis utilise `COURRIER_SIGNING_IDENTITY=<empreinte> ./lancer.sh`.
+### Build and launch the app
 
-Pour créer l’application locale et la lancer, exécute
+Courrier and its notification helper require an **Apple Development** certificate. To create one, sign in with your Apple Account in **Xcode → Settings → Accounts → Manage Certificates…**. A free personal team is enough for local use.
+
+From the project root, run
 
 ```sh
 ./lancer.sh
 ```
 
-Vérifie l’identité de l’application avant toute autorisation du trousseau. Courrier peut restaurer une session de cette version dès le lancement.
+If you have multiple signing certificates, run `security find-identity -v -p codesigning` to list their fingerprints. Replace `FINGERPRINT` with the one you want to use.
 
-Le lanceur utilise le profil public dans toute nouvelle copie du dépôt. Même si une configuration privée existe sur le Mac, elle reste réservée au dossier enregistré. L’option `./lancer.sh --public` force le profil public. Ajoute `--verify` pour contrôler la compilation et la signature sans ouvrir ni remplacer l’application.
+```sh
+COURRIER_SIGNING_IDENTITY=FINGERPRINT ./lancer.sh
+```
 
-### Configurer un client OAuth personnel
+Check the app's identity before granting Keychain access. Courrier may restore a saved session at launch.
 
-1. Ouvre [la configuration OAuth en mode Personnel](https://console.cloud.google.com/auth/overview/personal) avec le compte Gmail que tu veux consulter et crée un client de type **Application de bureau**. [Guide Google](https://support.google.com/cloud/answer/15544987)
-2. Active [l’API Gmail](https://console.cloud.google.com/apis/library/gmail.googleapis.com) dans le même projet Google Cloud.
-3. Télécharge le JSON du client OAuth. Garde ce fichier hors du dépôt.
-4. Dans Courrier, clique sur **Connecter son compte Gmail**, sélectionne le JSON et accorde les permissions Gmail dans ton navigateur. Reviens dans Courrier pour consulter la boîte de réception.
+New clones use the public build profile. A private configuration on your Mac applies only to the project directory registered for it. Run `./lancer.sh --public` to force the public profile. Add `--verify` to check the build and signature without opening or replacing the app.
 
-La première connexion demande la lecture, l’envoi et la modification des messages ainsi que l’accès au profil Google. Le fichier choisi reste hors de l’application. Consulte [Confidentialité](PRIVACY.md) pour les données conservées, les images distantes et la révocation des accès.
+### Set up a personal OAuth client
 
-Pour prévisualiser une pièce jointe avec Coup d’œil, clique sur son nom sous le message. En mode démo, essaie **La recette du pain**.
+1. Open [Google's personal OAuth setup](https://console.cloud.google.com/auth/overview/personal) with the Gmail account you want to use. Create a **Desktop app** client. See [Google's setup guide](https://support.google.com/cloud/answer/15544987) for details.
+2. Enable the [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) in the same Google Cloud project.
+3. Download the OAuth client JSON file and keep it outside the repository.
+4. In Courrier, click **Connect your Gmail account**, select the JSON file, and grant access in your browser. Return to Courrier to open your inbox.
 
-## Recevoir les notifications après avoir quitté Courrier
+The first time you sign in, Courrier requests access to your Google profile and permission to read, send, and modify email. The JSON file stays outside the app bundle. See [Privacy](PRIVACY.md) for details on local storage, remote images, and revoking access.
 
-Avec un compte Gmail connecté, ouvre **Compte → Réglages → Notifications**, active l’interrupteur et accepte la demande de macOS. **Courrier Notifications** s’exécute dans ta session et vérifie la boîte de réception toutes les **30 minutes**, y compris après `⌘Q`. La première vérification établit le point de départ. La surveillance reprend avec ta session et lorsque le Mac se réveille.
+## Read and organize email
 
-Les bannières s’affichent selon les réglages de **Réglages Système → Notifications → Courrier Notifications**. Désactive l’interrupteur dans **Compte → Réglages → Notifications** pour arrêter le composant et retirer son accès au compte.
+To preview an attachment with Quick Look, click its name below the message. Try **Bread recipe** in the demo.
 
-## Afficher les logos d’entreprise
+Courrier marks a conversation as read in Gmail once its messages load. Hover over a conversation to mark it as read or unread. In **Inbox** and **Unread**, you can also archive conversations directly from the list. The same actions are available from the context menu and the reading pane. Find archived conversations under **Archive** in the sidebar.
 
-Ouvre **Compte → Réglages → Logos** ou utilise `⌘,` puis sélectionne **Logos**. Les étapes d’activation figurent sous le champ de la clé API.
+If you're already signed in and see **Allow changes** in the account menu, select it and grant the requested permission in Google.
 
-Dans [API keys sur Logo.dev](https://www.logo.dev/dashboard/api-keys), crée une clé pour Courrier et laisse **Allowed domains only** désactivé sur cette clé. Colle la clé publique (`pk_…`) dans Courrier et clique sur **Enregistrer**. Pour changer de clé, remplace celle qui est affichée et enregistre à nouveau. Pour désactiver les logos, vide le champ et clique sur **Désactiver**. [Documentation des clés Logo.dev](https://www.logo.dev/docs/platform/api-keys#native-and-mobile-apps)
+### Sync and Gmail quotas
 
-Courrier charge le logo du domaine de l’expéditeur dans la liste des messages reçus. Dans **Envoyés**, le logo s’affiche si les destinataires du champ **À** partagent un même domaine. Les domaines de messagerie grand public connus sont ignorés. Courrier transmet uniquement le domaine à Logo.dev pour chercher le logo. Un logo sert de repère visuel.
+Each refresh fetches conversations that have changed since the folder last synced. If the sync cursor has expired, Courrier reloads the first page.
 
-## Archiver ou changer l’état de lecture
+Courrier tracks Gmail API calls, including individual reads in each batch, over a rolling 60-second window. It shares a local budget of 6,000 units across requests and reserves 600 units for reading. The budget and any retry delays imposed by Gmail persist across restarts. See [Gmail API quotas](https://developers.google.com/workspace/gmail/api/guides/quotas).
 
-Si ton compte est déjà connecté, ouvre le menu **Compte** et choisis **Autoriser les modifications** si cette option est affichée, puis accorde la permission demandée par Google.
+## Resume a draft
 
-Ouvre une conversation pour la lire. Dès que ses messages sont chargés, Courrier la marque automatiquement comme lue dans Gmail. Survole une conversation dans la liste pour la marquer comme lue ou non lue sans l’ouvrir. Dans la boîte de réception et la vue **Non lus**, tu peux aussi l’archiver depuis la ligne survolée. Ces commandes sont également accessibles par clic droit ou dans la vue de lecture. Retrouve les conversations archivées dans la section **Archivés** de la barre latérale. À chaque actualisation, Courrier récupère les conversations modifiées depuis la dernière synchronisation du dossier. Si le curseur a expiré, Courrier recharge la première page. Il comptabilise chaque méthode et chaque lecture d’un lot dans une fenêtre glissante de 60 secondes, avec un budget local partagé de 6 000 unités dont 600 réservées à la lecture. Le budget et les délais imposés par Gmail sont conservés au redémarrage. [Quotas Gmail](https://developers.google.com/workspace/gmail/api/guides/quotas)
+Courrier saves a local draft as soon as you enter a recipient, subject, or message, or add an attachment. You can close the compose window or quit the app. Open **Drafts** in the sidebar to resume a new message, reply, or forward.
 
-## Reprendre un brouillon
+Click the trash icon to delete a draft. Courrier removes the draft after a successful send and hides **Drafts** when the last draft is gone.
 
-Dès que tu saisis un destinataire, un objet ou du texte, ou que tu ajoutes une pièce jointe, Courrier enregistre le message sur ce Mac. Tu peux fermer la rédaction ou quitter l’application. Ouvre **Draft** dans la barre latérale pour reprendre un message, une réponse ou un transfert. La corbeille supprime le brouillon. Après un envoi réussi, Courrier le retire automatiquement. La section disparaît avec le dernier brouillon.
+Drafts are stored separately for each account in `~/Library/Application Support/local.courrier.community/Drafts/`. They stay on your Mac after sign-out and don't sync with Gmail.
 
-Les brouillons sont conservés séparément pour chaque compte dans `~/Library/Application Support/local.courrier.community/Drafts/`. Ils restent sur ce Mac après déconnexion et ne sont pas synchronisés avec Gmail.
+## Reply and forward
 
-## Répondre ou transférer
+Write your reply at the bottom of a conversation. Hover over the sender's name to see their email address, then click the address to copy it. When available, a logo appears next to the sender's name.
 
-Si l’envoi est indisponible, clique sur **Autoriser l’envoi** dans la zone de réponse ou la fenêtre de transfert et accorde la permission dans Google. Courrier réutilise le client OAuth déjà enregistré.
+Click **…** to add Cc or Bcc recipients or forward the message. Start typing a name or email address in either field to see suggestions. **Reply all** appears when a conversation has multiple participants. It includes visible recipients and excludes your own address and hidden recipients. Try **Photos from the coast** in the demo.
 
-Écris ta réponse au bas de la conversation. Survole le nom du destinataire pour voir son adresse et clique sur l’adresse pour la copier. Le logo apparaît avant le nom quand il est disponible.
+You can also click **Forward** at the top right of a conversation. To forward a specific message, open its context menu. Courrier copies the subject. Changing it starts a separate Gmail conversation. The forwarded message is attached as an `.eml` file with its original attachments.
 
-Clique sur **…** à côté du nom pour ajouter une copie (Cc), ajouter une copie cachée (Cci) ou transférer le message. Dans Cc et Cci, commence à saisir un nom ou une adresse pour voir les suggestions. **Répondre à tous** apparaît quand le message compte plusieurs interlocuteurs. Cette option reprend les destinataires visibles sans ajouter ton adresse ni les copies cachées. Dans la démo, essaie avec **Les photos de la côte**.
+If sending is unavailable, click **Allow sending** in the reply area or forwarding window and grant the requested permission in Google. Courrier reuses your saved OAuth client.
 
-Tu peux aussi cliquer sur **Transférer** en haut à droite de la conversation. Pour choisir un autre message, ouvre le menu contextuel de son expéditeur. Le champ **Objet** reprend l’objet d’origine et peut être modifié. Si tu modifies l’objet, Courrier envoie le transfert dans une conversation distincte. Un transfert joint le message d’origine au format .eml, avec ses pièces jointes.
+## Get notifications after quitting Courrier
 
-## Vérifications
+With Gmail connected, open **Settings → Notifications** from the account menu, turn on notifications, and approve the macOS prompt.
+
+**Courrier Notifications** checks your inbox every **30 minutes**, even after you quit with ⌘Q. The first check establishes a baseline. Checks resume when you log in or wake your Mac.
+
+Manage banners in **System Settings → Notifications → Courrier Notifications**. To stop the helper and remove its access to your account, turn off notifications in Courrier's settings.
+
+## Show company logos
+
+Open **Settings → Logos** from the account menu or press ⌘, and select **Logos**. Setup instructions appear below the API key field.
+
+1. Create a key for Courrier under [API keys on Logo.dev](https://www.logo.dev/dashboard/api-keys). Leave **Allowed domains only** turned off for this key. See [Logo.dev's guide for native apps](https://www.logo.dev/docs/platform/api-keys#native-and-mobile-apps).
+2. Paste the public key (`pk_…`) into Courrier and click **Save**.
+3. To change the key, replace it and click **Save** again. To turn off logos, clear the field and click **Disable**.
+
+Courrier uses the sender's domain for incoming messages. In **Sent**, a logo appears when all **To** recipients share a domain. Courrier skips common personal email providers and sends only the domain portion of the email address to Logo.dev. Logos are visual cues and do not verify a sender's identity.
+
+## Run the checks
+
+From a graphical macOS session, run
 
 ```sh
 ./Tests/verifier.sh
 ```
 
-La vérification ouvre la boîte SwiftUI dans 20 processus neufs avec des données synthétiques, contrôle les 50 objets dans le rendu par reconnaissance de texte et mesure le 95e percentile. Les appels Gmail et l’autorisation sont simulés. Le test vérifie aussi le coût de chaque lot, la réserve de lecture, la reprise après limitation et les appels de synchronisation.
+The checks launch the SwiftUI inbox in 20 fresh processes using sample data, verify all 50 subject lines with text recognition, and measure the 95th percentile of display time. They simulate Gmail requests and OAuth authorization and check batch costs, the read reserve, recovery after rate limiting, and sync requests.
