@@ -9,3 +9,5 @@ The [app icon artwork](Design/App%20Icon/courrier-envelope.svg) uses the Phospho
 Courrier loads system fonts and symbols from macOS. The repository contains no Apple font files.
 
 Gmail, Google, and Logo.dev are external services. Their trademarks belong to their respective owners.
+
+[Sparkle](https://sparkle-project.org/) provides macOS updates. The app includes [Sparkle’s license and third-party notices](https://github.com/sparkle-project/Sparkle/blob/2.11.0/LICENSE) in `Contents/Resources/Sparkle-LICENSE`.

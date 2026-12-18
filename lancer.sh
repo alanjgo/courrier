@@ -3,23 +3,10 @@ set -eu
 
 cd "$(dirname "$0")"
 
-signing_identity="$(security find-identity -v -p codesigning | awk -F '"' -v preferred="${COURRIER_SIGNING_IDENTITY:-}" '
-    $0 ~ /^[[:space:]]*[0-9]+\)/ && $2 ~ /^Apple Development: / {
-        split($1, fields, " ")
-        if (preferred == "" || fields[2] == toupper(preferred)) {
-            identity = fields[2]
-            count++
-        }
-    }
-    END { if (count == 1) print identity }
-')"
-if [ -z "$signing_identity" ]; then
-    printf '%s\n' "Une identité de signature Apple Development valide est requise." \
-        "Utilise security find-identity -v -p codesigning pour lister les identités." \
-        "Si tu en as plusieurs, indique l’empreinte voulue dans COURRIER_SIGNING_IDENTITY." >&2
-    exit 1
-fi
-
+version=0.1
+build=1
+package=""
+timestamp=--timestamp=none
 # Only an explicitly registered checkout can use the private configuration.
 config="$HOME/.config/courrier"
 profile=local.courrier.community
@@ -31,11 +18,34 @@ public=false
 verify=false
 for option in "$@"; do
     case "$option" in
+        --package) package=${COURRIER_PACKAGE_DIR:?}; public=true; verify=true ;;
         --public) public=true ;;
         --verify) verify=true ;;
         *) echo "Usage: ./lancer.sh [--public] [--verify]" >&2; exit 2 ;;
     esac
 done
+if [ -n "$package" ] && [ -n "${COURRIER_DEVELOPER_ID:-}" ]; then
+    signing_identity="$COURRIER_DEVELOPER_ID"
+    timestamp=--timestamp
+else
+    signing_identity="$(security find-identity -v -p codesigning | awk -F '"' -v preferred="${COURRIER_SIGNING_IDENTITY:-}" '
+        $0 ~ /^[[:space:]]*[0-9]+\)/ && $2 ~ /^Apple Development: / {
+            split($1, fields, " ")
+            if (preferred == "" || fields[2] == toupper(preferred)) {
+                identity = fields[2]
+                count++
+            }
+        }
+        END { if (count == 1) print identity }
+    ')"
+    if [ -z "$signing_identity" ]; then
+        printf '%s\n' "Une identité de signature Apple Development valide est requise." \
+            "Utilise security find-identity -v -p codesigning pour lister les identités." \
+            "Si tu en as plusieurs, indique l’empreinte voulue dans COURRIER_SIGNING_IDENTITY." >&2
+        exit 1
+    fi
+fi
+
 if [ "$public" = false ] && [ -f "$config/project-path" ] && [ "$(cat "$config/project-path")" = "$(pwd -P)" ]; then
     profile=local.email.nosync.courrier
     product=Courrier
@@ -53,9 +63,26 @@ if [ -n "$oauth_credentials" ]; then
     esac
 fi
 
-swift build --build-system native --product Courrier
-bin_path="$(swift build --build-system native --show-bin-path)"
-binary="$bin_path/Courrier"
+if [ -n "$package" ]; then
+    # Keep the existing website DMG's data identifier without bundling private files.
+    profile=local.email.nosync.courrier
+    case "${COURRIER_TEST_ID:-}" in
+        local.courrier.updatetest.*) profile="$COURRIER_TEST_ID" ;;
+    esac
+    version="${COURRIER_VERSION:?}"
+    build="${COURRIER_BUILD:?}"
+    for arch in arm64 x86_64; do
+        swift build --build-system native -c release --arch "$arch" --product Courrier
+        bin_path="$(swift build --build-system native -c release --arch "$arch" --show-bin-path)"
+        cp "$bin_path/Courrier" "$package/$arch"
+    done
+    binary="$package/Courrier"
+    lipo -create "$package/arm64" "$package/x86_64" -output "$binary"
+else
+    swift build --build-system native --product Courrier
+    bin_path="$(swift build --build-system native --show-bin-path)"
+    binary="$bin_path/Courrier"
+fi
 resources="$bin_path/Courrier_Courrier.bundle"
 icon="$PWD/Design/App Icon/courrier-envelope.png"
 app="$PWD/.build/$product.app"
@@ -63,7 +90,7 @@ stamp="$PWD/.build/$product.checksums"
 checksums="$signing_identity
 $profile
 $feedback
-$(shasum -a 256 "$binary" lancer.sh "$icon" "$resources"/Icons/* "$resources"/DemoPreviews/*)"
+$(shasum -a 256 "$binary" lancer.sh Package.resolved "$icon" "$resources"/Icons/* "$resources"/DemoPreviews/*)"
 if [ -n "$oauth_credentials" ]; then
     checksums="$checksums
 $(shasum -a 256 < "$oauth_credentials")"
@@ -85,6 +112,13 @@ helper="$prepared/Contents/Library/LoginItems/Courrier Notifications.app"
 mkdir -p "$prepared/Contents/MacOS" "$prepared/Contents/Resources" "$helper/Contents/MacOS" "$helper/Contents/Resources"
 cp -X "$binary" "$prepared/Contents/MacOS/Courrier"
 cp -X "$binary" "$helper/Contents/MacOS/CourrierNotify"
+framework="$prepared/Contents/Frameworks/Sparkle.framework"
+mkdir "$prepared/Contents/Frameworks"
+cp -RX "$bin_path/Sparkle.framework" "$framework"
+cp -X .build/artifacts/sparkle/Sparkle/LICENSE "$prepared/Contents/Resources/Sparkle-LICENSE"
+install_name_tool -add_rpath @executable_path/../Frameworks "$prepared/Contents/MacOS/Courrier"
+# The login item uses the same executable and loads the parent app's framework.
+install_name_tool -add_rpath @executable_path/../../../../../Frameworks "$helper/Contents/MacOS/CourrierNotify"
 # Copy only declared resources. An incremental SwiftPM build can retain old files.
 bundle="$prepared/Contents/Resources/Courrier_Courrier.bundle"
 mkdir "$bundle"
@@ -115,8 +149,8 @@ cat > "$helper/Contents/Info.plist" <<PLIST
     <key>CFBundleName</key><string>Courrier Notifications</string>
     <key>CFBundleIconFile</key><string>Courrier.icns</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.1</string>
-    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleShortVersionString</key><string>$version</string>
+    <key>CFBundleVersion</key><string>$build</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSUIElement</key><true/>
 </dict>
@@ -134,8 +168,8 @@ cat > "$prepared/Contents/Info.plist" <<PLIST
     <key>CFBundleName</key><string>Courrier</string>
     <key>CFBundleIconFile</key><string>Courrier.icns</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.1</string>
-    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleShortVersionString</key><string>$version</string>
+    <key>CFBundleVersion</key><string>$build</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSHighResolutionCapable</key><true/>
 </dict>
@@ -146,16 +180,36 @@ if [ -n "$feedback" ]; then
     plutil -insert CourrierFeedbackRecipient -string "$feedback" "$prepared/Contents/Info.plist"
 fi
 
+if [ -n "$package" ]; then
+    plist="$prepared/Contents/Info.plist"
+    if [ -n "${COURRIER_TEST_ID:-}" ]; then
+        plutil -insert NSAppTransportSecurity -xml '<dict><key>NSAllowsLocalNetworking</key><true/></dict>' "$plist"
+    fi
+    plutil -insert SUFeedURL -string "${COURRIER_FEED:?}" "$plist"
+    plutil -insert SUPublicEDKey -string "${COURRIER_PUBLIC_KEY:?}" "$plist"
+    plutil -insert SURequireSignedFeed -bool YES "$plist"
+    plutil -insert SUVerifyUpdateBeforeExtraction -bool YES "$plist"
+    plutil -insert SURequireFeedBundleIdentifier -bool YES "$plist"
+    plutil -insert SUEnableAutomaticChecks -bool YES "$plist"
+    plutil -insert SUAllowsAutomaticUpdates -bool NO "$plist"
+fi
+
 # Finder metadata added to the staged bundle makes codesign reject it.
 xattr -dr com.apple.FinderInfo "$prepared"
-codesign --force --sign "$signing_identity" --timestamp=none "$helper"
+sign_code() {
+    codesign --force --sign "$signing_identity" "$timestamp" --options runtime "$1"
+}
+sparkle="$framework/Versions/Current"
+for component in "$sparkle"/XPCServices/*.xpc "$sparkle/Autoupdate" "$sparkle/Updater.app" "$framework" "$helper"; do
+    sign_code "$component"
+done
 # The notification keychain entry tracks the helper's identity across builds.
 helper_requirements="$(codesign -d -r- "$helper" 2>&1)"
 helper_requirement="$(printf '%s\n' "$helper_requirements" | sed -n 's/^designated => //p')"
 test -n "$helper_requirement"
 revision="$(printf '%s' "$helper_requirement" | shasum -a 256 | cut -d ' ' -f 1)"
 /usr/libexec/PlistBuddy -c "Add :CourrierNotificationRevision string $revision" "$prepared/Contents/Info.plist"
-codesign --force --sign "$signing_identity" --timestamp=none "$prepared"
+sign_code "$prepared"
 codesign --verify --deep --strict "$prepared"
 
 if [ "$verify" = true ]; then
@@ -166,6 +220,9 @@ if [ "$verify" = true ]; then
         cmp "$oauth_credentials" "$prepared/Contents/Resources/GoogleOAuthClient.json"
     else
         test -z "$(find "$prepared" \( -iname '*oauth*.json' -o -iname 'google-sign-in.png' \) -print)"
+    fi
+    if [ -n "$package" ]; then
+        mv "$prepared" "$package/Courrier.app"
     fi
     echo "Signature et configuration vérifiées pour $profile"
     exit 0

@@ -1,6 +1,6 @@
 # Contributing to Courrier
 
-On macOS, start with `./demo.sh`. Courrier uses Swift Package Manager and has no external Swift dependencies. The package manifest requires Swift 5.10 or later. The local checks were developed using Swift 6.4.4 on Apple silicon.
+On macOS, start with `./demo.sh`. Courrier uses Swift Package Manager to fetch the pinned Sparkle framework. The package manifest requires Swift 5.10 or later. The local checks were developed using Swift 6.4.4 on Apple silicon.
 
 ## Make and test your changes
 

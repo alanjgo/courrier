@@ -14,6 +14,8 @@ Courrier does not apply its own encryption to these files. It stores settings, i
 
 ## Network access and notifications
 
+Website releases use Sparkle to check `courrier.alanjego.com/telecharger/appcast.xml` periodically. The server sees the network address and update request, including the app version. Update checks do not send email, Gmail credentials or a system profile. Clicking **Update** downloads the signed release from the same host. Local development builds and the command-line demo skip these checks.
+
 - **Google** receives authorization requests, profile requests, and Gmail API calls. Courrier requests OpenID access, access to your Google profile, and permission to read, send, and modify messages. Opening a conversation may mark it as read.
 - **HTML messages** appear in WebKit with sender scripts disabled. Remote images load automatically over HTTPS. Image hosts can see your IP address and when you open the message.
 - **Company logos** are optional. If you enable them, Logo.dev receives eligible sender or recipient domains. To turn off logos, clear the key in **Settings → Logos** and click **Disable**.

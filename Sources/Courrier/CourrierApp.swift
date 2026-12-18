@@ -180,6 +180,8 @@ private struct MailboxCommands: Commands {
 }
 
 struct InboxView: View {
+    @StateObject private var updates = AppUpdates()
+
     private struct ComposerDraft {
         let composition: MailComposition
         let displayMode: MailDisplay
@@ -277,6 +279,7 @@ struct InboxView: View {
             } else {
                 GmailWelcomeView(accent: accent, connecting: mailbox.connecting, notice: mailbox.notice,
                                  connect: connectionAction, cancel: cancelAuthorization)
+                    .overlay(alignment: .topTrailing) { updateButton.padding(12) }
                     .focusedSceneValue(\.showDemoAction, showDemoAction)
             }
         }
@@ -287,6 +290,7 @@ struct InboxView: View {
         .onChange(of: appearance) { _, selection in
             selection.apply(to: NSApplication.shared)
         }
+        .task { updates.start() }
         .task { await mailbox.start() }
         .onChange(of: ObjectIdentifier(mailbox.drafts)) {
             showingDrafts = false
@@ -1048,6 +1052,18 @@ struct InboxView: View {
         .accessibilityLabel(draftsVisible ? "Drafts" : "Conversations")
     }
 
+    @ViewBuilder
+    private var updateButton: some View {
+        if updates.available {
+            Button(action: updates.install) { CourrierIcon.download.label("Update") }
+                .labelStyle(.iconOnly)
+                .buttonStyle(RowActionButtonStyle())
+                .help("Update")
+        } else if updates.installing {
+            ProgressView().controlSize(.small).accessibilityLabel("Updating Courrier")
+        }
+    }
+
     private var inboxHeader: some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 8) {
@@ -1057,6 +1073,7 @@ struct InboxView: View {
                 if !draftsVisible && mailbox.searchQuery == nil {
                     MailboxRefreshButton(action: refreshMailboxAction, loading: mailbox.loading)
                 }
+                updateButton
                 modificationProgress
                 if !mailbox.connected {
                     Spacer(minLength: 8)

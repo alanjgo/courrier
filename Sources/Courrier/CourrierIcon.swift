@@ -6,7 +6,7 @@ enum CourrierIcon: String, CaseIterable {
     case search = "magnifying-glass"
     case clearSearch = "x-circle-fill"
     case newMessage = "note-pencil"
-    case tray, archive
+    case tray, archive, download
     case envelope = "envelope-simple"
     case openEnvelope = "envelope-simple-open"
     case sent = "paper-plane-tilt"

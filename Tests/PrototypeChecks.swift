@@ -10,6 +10,7 @@ struct PrototypeChecks {
             try await measureCachedLaunch(directory: URL(fileURLWithPath: CommandLine.arguments[2]))
             return
         }
+        try verifyAppUpdates()
         try await verifyLocalDemo()
         print("Démo locale vérifiée sans accès au compte.")
         try await verifyDrafts()
@@ -755,6 +756,27 @@ struct PrototypeChecks {
         }
         try check(grant.code == "code+valide", "Décodage du code OAuth")
         try check(URL(string: grant.redirect)?.host == "127.0.0.1", "Adresse de retour locale")
+    }
+
+    @MainActor
+    static func verifyAppUpdates() throws {
+        let updates = AppUpdates()
+        var installations = 0
+        try check(!updates.available && !updates.installing, "Pas de bouton sans mise à jour")
+        updates.offerUpdate { if $0 == .install { installations += 1 } }
+        try check(updates.available && installations == 0, "Attente du clic Update")
+        updates.install()
+        updates.install()
+        try check(installations == 1 && updates.installing && !updates.available, "Une seule installation")
+        var relaunch = false
+        updates.showReady(toInstallAndRelaunch: { relaunch = $0 == .install })
+        try check(relaunch, "Relance après vérification")
+        updates.dismissUpdateInstallation()
+        try check(!updates.installing && !updates.available, "Fin de la mise à jour")
+        updates.offerUpdate { _ in installations += 1 }
+        updates.dismissUpdateInstallation()
+        updates.install()
+        try check(installations == 1, "Mise à jour annulée")
     }
 
     static func check(_ condition: Bool, _ message: String) throws {
