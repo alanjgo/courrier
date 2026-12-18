@@ -10,6 +10,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - run: ./.githooks/pre-commit
       - run: swift --version
       - run: ./Tests/verifier.sh
       - run: swift build -c release --build-system native --product Courrier

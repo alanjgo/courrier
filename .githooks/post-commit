@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+# Optional local snapshot. Only committed files are included.
+[ "$(git config --local --get courrier.archive || true)" = true ] || exit 0
+archive="$(mktemp .build-courrier.XXXXXX)"
+trap 'rm -f "$archive"' EXIT
+git archive --format=zip --prefix=Courrier-MIT/ -o "$archive" HEAD
+mv -f "$archive" Courrier-MIT.zip

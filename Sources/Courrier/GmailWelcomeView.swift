@@ -39,10 +39,20 @@ struct GmailWelcomeView: View {
             } else {
                 Button(action: connect) {
                     HStack(spacing: 10) {
+                        if let mark = CourrierIcon.googleSignInMark {
+                            Image(nsImage: mark)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 17, height: 17)
+                                .padding(5)
+                                .background(.white, in: Circle())
+                                .accessibilityHidden(true)
+                        }
                         Text("Connecter son compte Gmail")
                             .font(CourrierFont.custom(.semibold, size: 15))
                     }
-                    .padding(.horizontal, 22)
+                    .padding(.leading, CourrierIcon.googleSignInMark == nil ? 22 : 14)
+                    .padding(.trailing, 22)
                     .frame(height: 48)
                     .foregroundStyle(colorScheme == .dark ? Color.black : Color.white)
                 }

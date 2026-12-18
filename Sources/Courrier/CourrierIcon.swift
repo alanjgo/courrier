@@ -26,6 +26,10 @@ enum CourrierIcon: String, CaseIterable {
     case refresh = "arrow-clockwise"
     case close = "x"
 
+    static let googleSignInMark = Bundle.main
+        .url(forResource: "google-sign-in", withExtension: "png")
+        .flatMap(NSImage.init(contentsOf:))
+
     private static let images: [Self: NSImage] = {
         Dictionary(uniqueKeysWithValues: allCases.map { icon in
             if icon == .keyboard || icon == .photo,

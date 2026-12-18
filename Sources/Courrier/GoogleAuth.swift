@@ -38,6 +38,10 @@ struct GoogleCredentials: Codable, Sendable {
     let clientID: String
     let clientSecret: String?
 
+    static var packagedURL: URL? {
+        Bundle.main.url(forResource: "GoogleOAuthClient", withExtension: "json")
+    }
+
     enum CodingKeys: String, CodingKey {
         case clientID = "client_id"
         case clientSecret = "client_secret"
@@ -278,7 +282,7 @@ final class GoogleAuth: MailAuthorization {
         private static var keychainQuery: [String: Any] {
             [
                 kSecClass as String: kSecClassGenericPassword,
-                kSecAttrService as String: "local.courrier.community",
+                kSecAttrService as String: CourrierProfile.identifier,
                 kSecAttrAccount as String: "gmail"
             ]
         }

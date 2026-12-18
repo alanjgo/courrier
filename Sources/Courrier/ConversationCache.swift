@@ -3,7 +3,7 @@ import CryptoKit
 
 struct ConversationCache {
     static let pageSize = 50
-    static let directory = URL.cachesDirectory.appending(path: "local.courrier.community")
+    static let directory = URL.cachesDirectory.appending(path: CourrierProfile.identifier)
     let directory: URL
     init(directory: URL = Self.directory) { self.directory = directory }
 

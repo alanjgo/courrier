@@ -1246,7 +1246,8 @@ struct InboxView: View {
     private var connectionLabel: String {
         if canCancelAuthorization { return "Annuler l’autorisation" }
         if mailbox.connected { return "Déconnexion" }
-        return mailbox.demoOnly ? "Démo locale" : "Connexion"
+        if mailbox.demoOnly { return "Démo locale" }
+        return GoogleCredentials.packagedURL == nil ? "Connexion" : "Se connecter avec Google"
     }
 
     private var connectionIcon: CourrierIcon {
@@ -1265,6 +1266,8 @@ struct InboxView: View {
         } else if mailbox.connected {
             accountMenuOpen = false
             confirmsDisconnection = true
+        } else if let credentials = GoogleCredentials.packagedURL {
+            connectGmail(using: credentials)
         } else {
             selectCredentials()
         }

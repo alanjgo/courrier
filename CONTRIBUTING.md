@@ -18,3 +18,22 @@ Le script de vérification compile un exécutable de tests dédié qui utilise W
 Avant de proposer une modification, relis `git diff --cached`. Décris le problème, la solution et les vérifications effectuées. Utilise uniquement des données fictives. Documente la provenance et la licence de toute nouvelle ressource. Les contributions au code sont proposées sous [licence MIT](LICENSE).
 
 Pour une faille, suis [la procédure de signalement privé](SECURITY.md).
+
+## Sources et configuration locale
+
+Une seule cible Swift sert aux deux profils. Le lanceur place l’identifiant de stockage dans les deux fichiers Info.plist pour que l’application et le service de notifications partagent le même trousseau. La démo, les tests et les copies non enregistrées utilisent le profil communautaire.
+
+Le profil personnel est réservé au dossier dont le chemin physique figure dans `~/.config/courrier/project-path`. Il conserve l’identité de la prévisualisation. Dans ce dossier uniquement, le lanceur intègre le client OAuth de `~/.config/courrier/credentials.json` ou celui désigné par `COURRIER_GOOGLE_CREDENTIALS`. Il charge aussi les fichiers facultatifs `feedback` et `google-sign-in.png` du même dossier de configuration. Ne distribue pas l’application personnelle. Si tu déplaces le projet, actualise le chemin enregistré avant de le relancer.
+
+## Contrôles Git et archive locale
+
+Pour activer les scripts après les avoir relus, exécute ces commandes dans le dépôt si tu n’as pas déjà d’autres hooks.
+
+```sh
+git config --local core.hooksPath .githooks
+git config --local courrier.archive true
+```
+
+Le contrôle avant commit examine les fichiers indexés et quelques formats courants d’identifiants. Il complète la relecture manuelle. Après chaque commit, l’option `courrier.archive` régénère `Courrier-MIT.zip` à la racine à partir de HEAD. Les changements non validés restent hors de l’archive. Aucun de ces scripts ne publie de contenu.
+
+Pour reconstruire l’archive manuellement après un changement de branche ou de révision, utilise `git archive --format=zip --prefix=Courrier-MIT/ -o Courrier-MIT.zip HEAD`.

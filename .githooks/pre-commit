@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+
+# Inspect the index, including files added with git add --force.
+ignored="$(git ls-files --cached --ignored --exclude-per-directory=.gitignore)"
+if [ -n "$ignored" ]; then
+    printf 'Fichiers exclus présents dans Git :\n%s\n' "$ignored" >&2
+    exit 1
+fi
+
+# Print only filenames, never matched values. Include binary files.
+pattern='[0-9]{6,}-[[:alnum:]-]{10,}\.apps\.googleusercontent\.com|GOCSPX-[[:alnum:]_-]{12,}|ya29\.[[:alnum:]_.-]{15,}|AIza[[:alnum:]_-]{35}|-----BEGIN ([A-Z0-9 ]+ )?PRIVATE KEY-----|"(client_secret|refresh_token|private_key)"[[:space:]]*:[[:space:]]*"[^"]+"'
+if git grep --cached -alE -e "$pattern" --; then
+    echo "Identifiants possibles dans les fichiers ci-dessus. Vérifie le contenu indexé." >&2
+    exit 1
+else
+    result=$?
+    [ "$result" = 1 ] || exit "$result"
+fi

@@ -16,7 +16,7 @@ La démo démarre avec des messages fictifs, sans compte Gmail, clé API ni cert
 
 ## Utiliser Gmail
 
-Cette version utilise l’identifiant `local.courrier.community`. Elle ne reprend pas les comptes ni les brouillons de la version de prévisualisation. Les copies compilées avec ce même identifiant partagent leurs données. Vérifie le code avant de lancer une copie modifiée.
+Par défaut, cette version utilise l’identifiant `local.courrier.community`. Elle ne reprend pas les comptes ni les brouillons de la version de prévisualisation. Les copies compilées avec ce même identifiant partagent leurs données. Vérifie le code avant de lancer une copie modifiée.
 
 Courrier et son service de notifications utilisent un certificat **Apple Development**. Si tu n’en as pas, crée-le dans **Xcode → Settings → Accounts → Manage Certificates…** avec ton compte Apple. Une équipe personnelle gratuite suffit pour cet usage local. Si plusieurs certificats sont installés, affiche leurs empreintes avec `security find-identity -v -p codesigning`, puis utilise `COURRIER_SIGNING_IDENTITY=<empreinte> ./lancer.sh`.
 
@@ -27,6 +27,8 @@ Pour créer l’application locale et la lancer, exécute
 ```
 
 Vérifie l’identité de l’application avant toute autorisation du trousseau. Courrier peut restaurer une session de cette version dès le lancement.
+
+Le lanceur utilise le profil public dans toute nouvelle copie du dépôt. Même si une configuration privée existe sur le Mac, elle reste réservée au dossier enregistré. L’option `./lancer.sh --public` force le profil public. Ajoute `--verify` pour contrôler la compilation et la signature sans ouvrir ni remplacer l’application.
 
 ### Configurer un client OAuth personnel
 

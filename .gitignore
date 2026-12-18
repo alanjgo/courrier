@@ -21,3 +21,14 @@ GoogleOAuthClient.json
 .agents/
 skills-lock.json
 xcuserdata/
+/site/
+/AUDIT_OPEN_SOURCE.md
+/Design/*
+!/Design/App Icon/
+/Design/App Icon/*
+!/Design/App Icon/courrier-envelope.png
+!/Design/App Icon/courrier-envelope.svg
+/Courrier-MIT*/
+*.zip
+google-sign-in.png
+/.build-courrier.*

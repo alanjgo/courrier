@@ -76,7 +76,7 @@ struct SavedDraft: Codable, Identifiable {
 @MainActor @Observable
 final class DraftStore {
     private(set) var items: [SavedDraft] = []
-    nonisolated static let defaultRoot = URL.applicationSupportDirectory.appending(path: "local.courrier.community/Drafts")
+    nonisolated static let defaultRoot = URL.applicationSupportDirectory.appending(path: CourrierProfile.identifier + "/Drafts")
     let account: String
     private let directory: URL
     private var pending: [UUID: Task<Void, Never>] = [:]

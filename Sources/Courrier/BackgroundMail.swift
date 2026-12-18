@@ -5,7 +5,7 @@ import UserNotifications
 
 @MainActor
 enum BackgroundMailService {
-    static let identifier = "local.courrier.community.notifications"
+    static let identifier = CourrierProfile.identifier + ".notifications"
     static let interval: TimeInterval = 30 * 60
 
     private enum Command: String { case status, register, unregister }
@@ -119,7 +119,7 @@ private enum BackgroundMailError: LocalizedError {
 
 private struct NotificationCheckpoint: Codable {
     static let location = URL.applicationSupportDirectory
-        .appending(path: "local.courrier.community", directoryHint: .isDirectory)
+        .appending(path: CourrierProfile.identifier, directoryHint: .isDirectory)
         .appending(path: "notification-checkpoint.json")
 
     let account: String
