@@ -1,7 +1,7 @@
-# Signaler une vulnérabilité
+# Report a vulnerability
 
-Utilise le bouton **Security → Report a vulnerability** du dépôt GitHub lorsqu’il est disponible. Si ce canal est indisponible, demande au mainteneur un moyen de contact privé avant de partager les détails.
+In the GitHub repository, select **Security → Report a vulnerability** if available. Otherwise, ask the maintainer for a private contact method before sharing details.
 
-Indique la révision, la version de macOS, l’impact et les étapes de reproduction avec des données fictives. N’inclus aucun message réel, jeton, fichier OAuth, journal brut ni capture d’un compte personnel dans un rapport public.
+Include the commit or version, your macOS version, the impact, and steps to reproduce the issue using sample data. Never include real messages, tokens, OAuth files, raw logs, or screenshots of personal accounts in a public report.
 
-Si un compte est exposé, retire l’accès de Courrier dans les [connexions Google](https://myaccount.google.com/connections). La déconnexion locale et la révocation Google sont deux opérations distinctes.
+If an account is compromised, revoke Courrier's access in your [Google Account connections](https://myaccount.google.com/connections). Signing out of Courrier does not revoke access at Google.

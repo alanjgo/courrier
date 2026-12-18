@@ -1,27 +1,29 @@
-# Données et confidentialité
+# Data and privacy
 
-## Sur le Mac
+## Data stored on your Mac
 
-La version compilée utilise le service de trousseau `local.courrier.community` pour la session Google et, si activées, les notifications. Les identifiants OAuth et le jeton de renouvellement sont conservés dans le trousseau si macOS l’autorise. En cas de refus, la session est temporaire.
+The community build uses the Keychain service `local.courrier.community` for your Google session and, if enabled, notifications. Courrier stores OAuth credentials and the refresh token in Keychain when macOS allows it. If access is denied, the session is temporary.
 
-| Emplacement | Contenu |
+| Location | Contents |
 | --- | --- |
-| `~/Library/Caches/local.courrier.community/` | Résumés par compte, curseurs de synchronisation, pagination et quotas |
-| `~/Library/Application Support/local.courrier.community/Drafts/` | Brouillons par compte, texte cité et pièces jointes |
-| `~/Library/Application Support/local.courrier.community/notification-checkpoint.json` | Dernier point de contrôle des notifications |
+| `~/Library/Caches/local.courrier.community/` | Per-account summaries, sync cursors, pagination data, and quotas |
+| `~/Library/Application Support/local.courrier.community/Drafts/` | Per-account drafts, including quoted text and attachments |
+| `~/Library/Application Support/local.courrier.community/notification-checkpoint.json` | Latest notification checkpoint |
 
-Courrier ne chiffre pas lui-même ces fichiers. Les réglages, dont l’éventuelle clé publique Logo.dev, sont conservés dans les préférences macOS.
+Courrier does not apply its own encryption to these files. It stores settings, including any public Logo.dev API key, in macOS preferences.
 
-## Connexions
+## Network access and notifications
 
-- Google reçoit les demandes d’autorisation, de profil et les opérations Gmail. Courrier demande OpenID, le profil, la lecture, l’envoi et la modification des messages. Ouvrir une conversation peut la marquer comme lue.
-- Les messages HTML sont affichés dans WebKit sans scripts de l’expéditeur. Les images HTTPS distantes sont chargées automatiquement. Leur hébergeur peut observer ton adresse IP et l’heure d’ouverture.
-- Si tu actives Logo.dev, le service reçoit les domaines éligibles des expéditeurs ou destinataires. Efface la clé dans **Réglages → Logos** pour désactiver cette fonction.
-- Si tu actives les notifications, le composant de fond consulte Gmail toutes les 30 minutes même après fermeture. Les bannières peuvent afficher l’expéditeur et l’objet.
-- Le formulaire de feedback est désactivé par défaut. Si une distribution le configure, le destinataire apparaît avant l’envoi depuis Gmail.
+- **Google** receives authorization requests, profile requests, and Gmail API calls. Courrier requests OpenID access, access to your Google profile, and permission to read, send, and modify messages. Opening a conversation may mark it as read.
+- **HTML messages** appear in WebKit with sender scripts disabled. Remote images load automatically over HTTPS. Image hosts can see your IP address and when you open the message.
+- **Company logos** are optional. If you enable them, Logo.dev receives eligible sender or recipient domains. To turn off logos, clear the key in **Settings → Logos** and click **Disable**.
+- **Notifications** are optional. When enabled, the background helper checks Gmail every 30 minutes, even after you quit Courrier. Banners may show the sender and subject.
+- **Feedback** is disabled by default. If a build enables the feedback form, it shows the recipient before you send feedback from your Gmail account.
 
-## Retirer l’accès et effacer les données
+## Revoke access and delete local data
 
-Désactive les notifications et les logos dans les réglages, déconnecte le compte, puis révoque l’accès dans les [connexions Google](https://myaccount.google.com/connections). La déconnexion conserve les brouillons et les caches locaux.
+Turn off notifications and logos in Settings, sign out of Courrier, then revoke access in your [Google Account connections](https://myaccount.google.com/connections). Signing out leaves drafts and caches on your Mac.
 
-Pour effacer les données indiquées dans le tableau, quitte Courrier, sauvegarde les brouillons à conserver et déplace les dossiers correspondants dans la corbeille via **Finder → Aller → Aller au dossier**. Supprimer les deux dossiers `local.courrier.community` affecte tous les comptes de cette version, y compris les brouillons de démo. Les messages sur Gmail restent en place.
+To delete the data listed above, quit Courrier and back up any drafts you want to keep. In **Finder → Go → Go to Folder**, open each parent directory and move the corresponding `local.courrier.community` folder to the Trash.
+
+**Deleting both folders removes local data for every account in this build, including demo drafts.** Your messages remain in Gmail.

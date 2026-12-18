@@ -1,7 +1,11 @@
-# Ressources et licences
+# Assets and licenses
 
-Le code original de Courrier est distribué sous [licence MIT](LICENSE).
+Courrier's original code is distributed under the [MIT license](LICENSE).
 
-Les pictogrammes SVG de [Phosphor Icons](https://github.com/phosphor-icons/core) sont sous licence MIT, copyright 2023 Phosphor Icons. Conserve [leur notice](Sources/Courrier/Icons/LICENSE) avec les ressources. Le [dessin de l’icône](Design/App%20Icon/courrier-envelope.svg) reprend l’enveloppe Phosphor et inclut sa notice. Le lanceur utilise sa version PNG.
+The SVG icons from [Phosphor Icons](https://github.com/phosphor-icons/core) are licensed under the MIT license. Copyright 2023 Phosphor Icons. Keep the [license notice](Sources/Courrier/Icons/LICENSE) with the assets.
 
-Les polices et symboles système sont chargés depuis macOS. Le dépôt ne contient pas les fichiers des polices Apple. Gmail, Google et Logo.dev désignent des services externes dont les marques appartiennent à leurs titulaires respectifs.
+The [app icon artwork](Design/App%20Icon/courrier-envelope.svg) uses the Phosphor envelope and includes its license notice. The launcher uses the PNG version.
+
+Courrier loads system fonts and symbols from macOS. The repository contains no Apple font files.
+
+Gmail, Google, and Logo.dev are external services. Their trademarks belong to their respective owners.
