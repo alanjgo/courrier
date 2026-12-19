@@ -5,22 +5,22 @@ This client is fully open-source.
 
 See more on the [Website](https://courrier.alanjego.com) 
 
-# Why Courrier
-It is easier than ever to create your own software and use it only yourself. Email client is one of this exemple, Courrier is built on the frustration of using only 20% of Gmail features.
+## Why Courrier
+It is easier than ever to create your own software and use it only yourself. Email client is one such exemple, Courrier is built on the frustration of using only 20% of Gmail features.
 
-It still require a lot of back and forth to start from scratch. The goal is to let you focus on the best part, **customize your email app**.
+It still requires a lot of back and forth to start from scratch. The goal is to let you focus on the best part, **customize your email app**.
 The mandatory pieces are already here, you can build on top of Courrier.
 
 A few examples : 
-- modify the typo and colors to create a custom theme
-- build you own keyboards shortcut to go even faster
+- change the typography and colors to create a custom theme
+- build you own keyboard shortcuts to go even faster
 - create a new display mode to see your emails
 
-# Features
+## Features
 With Courrier, you can: 
 - connect your gmail account
 - read all your emails
-- modify their status (unread / reach / archive). It is synced with Gmail account.
+- modify their status (unread / read / archive). It is synced with Gmail account.
 - write, reply and forward emails
 - search among your emails
 - select your layout (compact or sidepeak)
