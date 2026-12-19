@@ -1,8 +1,32 @@
 # Courrier
 
-Courrier is a Gmail client for macOS 14 and later, built with Swift and SwiftUI. Read, search, archive, and send email. Drafts stay on your Mac.
+Courrier is a Gmail client for macOS 14 and later, built with Swift and SwiftUI. Read, search, archive, send and draft your emails. 
+This client is fully open-source.
 
-This client is fully open-source. It is easier than ever to create your own software and use it only for you. Email client is one of this exemple, Courrier is built on the frustration of using only 20% of Gmail features. It still require a lot of back and forth to start from scratch, so the goal is to let you fork this project, and customize it in a way that feel more personal.
+See more on the [Website](https://courrier.alanjego.com) 
+
+# Why Courrier
+It is easier than ever to create your own software and use it only yourself. Email client is one of this exemple, Courrier is built on the frustration of using only 20% of Gmail features.
+
+It still require a lot of back and forth to start from scratch. The goal is to let you focus on the best part, **customize your email app**.
+The mandatory pieces are already here, you can build on top of Courrier.
+
+A few examples : 
+- modify the typo and colors to create a custom theme
+- build you own keyboards shortcut to go even faster
+- create a new display mode to see your emails
+
+# Features
+With Courrier, you can: 
+- connect your gmail account
+- read all your emails
+- modify their status (unread / reach / archive). It is synced with Gmail account.
+- write, reply and forward emails
+- search among your emails
+- select your layout (compact or sidepeak)
+- visualize the company with the logo of the domain
+- get macOS notifications for each email
+
 
 [MIT license](LICENSE) · [Contributing](CONTRIBUTING.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
