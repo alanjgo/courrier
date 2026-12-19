@@ -29,6 +29,8 @@ Both profiles use the same Swift target. The launcher writes the storage identif
 
 The personal profile applies only to the directory whose physical path is recorded in `~/.config/courrier/project-path`. It preserves the preview build's identity. Only in that directory does the launcher bundle the OAuth client from `~/.config/courrier/credentials.json` or the file specified by `COURRIER_GOOGLE_CREDENTIALS`. It also loads the optional `feedback` and `google-sign-in.png` files from the same configuration directory.
 
+Run `./lancer.sh --public` to use the community profile even in the registered directory.
+
 **Do not distribute the personal build.** If you move the project, update the registered path before launching it again.
 
 ## Git hooks and local archives
@@ -40,7 +42,7 @@ git config --local core.hooksPath .githooks
 git config --local courrier.archive true
 ```
 
-The pre-commit hook checks staged files for common credential patterns. Review the files manually as well. With `courrier.archive` enabled, the post-commit hook rebuilds `Courrier-MIT.zip` at the repository root from `HEAD` after each commit. The archive excludes uncommitted changes. Neither hook publishes anything.
+The pre-commit hook checks staged files for common credential patterns. Review the files manually as well. With `courrier.archive` enabled, the post-commit and post-merge hooks rebuild `Courrier-MIT.zip` at the repository root from `HEAD` after commits and successful merges, including fast-forward pulls. The archive excludes uncommitted changes. None of the hooks publish anything.
 
 To rebuild the archive manually after switching branches or checking out another revision, run
 

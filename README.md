@@ -42,7 +42,7 @@ The demo opens a sample inbox. You don't need a Gmail account, an API key, or an
 
 ## Use Gmail
 
-By default, Courrier uses the identifier `local.courrier.community`. This keeps your accounts and drafts separate from those in the preview build. Builds with the same identifier share data, so review the code before running a modified copy.
+By default, Courrier uses the identifier `local.courrier.community`. Builds with the same identifier share accounts and drafts, so review the code before running a modified copy.
 
 ### Build and launch the app
 
@@ -62,7 +62,7 @@ COURRIER_SIGNING_IDENTITY=FINGERPRINT ./lancer.sh
 
 Check the app's identity before granting Keychain access. Courrier may restore a saved session at launch.
 
-New clones use the public build profile. A private configuration on your Mac applies only to the project directory registered for it. Run `./lancer.sh --public` to force the public profile. Add `--verify` to check the build and signature without opening or replacing the app.
+Run `./lancer.sh --verify` to check the build and signature without opening or replacing the app.
 
 ### Set up a personal OAuth client
 
@@ -132,31 +132,3 @@ From a graphical macOS session, run
 ```
 
 The checks launch the SwiftUI inbox in 20 fresh processes using sample data, verify all 50 subject lines with text recognition, and measure the 95th percentile of display time. They simulate Gmail requests and OAuth authorization and check batch costs, the read reserve, recovery after rate limiting, and sync requests.
-
-## Website updates
-
-Website releases check for updates with [Sparkle](https://sparkle-project.org/). When a release is available, click the download icon marked **Update** next to Refresh or on the sign-in screen. Courrier downloads the signed update, installs it and relaunches. Finish sending any messages first. Older builds without Sparkle need one manual install. Local builds from `lancer.sh` and the command-line demo do not check for website releases.
-
-### Try a complete update locally
-
-Run `./release.sh --local-test` with Python 3 and an Apple Development certificate. Keep the terminal open. The script starts a server on 127.0.0.1, builds versions 1.0.0 and 1.0.1 with the same temporary Sparkle key and opens a separate copy of Courrier in `~/Applications/Courrier-Test.*/`. Each run uses its own bundle identifier and data directory. Only the signed feed and DMG are served. Nothing is pushed to the website.
-
-On the welcome screen, click **Update** in the top right without signing in to Gmail. After the app relaunches, check **Courrier → About Courrier** for version 1.0.1. The terminal verifies the installed signature and stops the server. To cancel, press Control-C. Quit the test copy before removing the folder printed by the script. This test does not reproduce Gatekeeper checks on an app downloaded from the internet.
-
-### Prepare a release
-
-Run `./release.sh --dry-run 1.1.0` with an Apple Development certificate to rehearse packaging. It creates a universal DMG and verifies the signatures of the DMG and feed in a new `.build/rehearsal.*` directory. It uses a disposable key and an invalid feed host. Never distribute these files.
-
-Without a Developer ID, the script signs the app with **Apple Development** and skips notarization. Set `COURRIER_SIGNING_IDENTITY` to the certificate fingerprint if several are available. macOS may block the first launch or a subsequent update. Test on a separate Mac before distributing widely.
-
-If a **Developer ID Application** certificate is present, the script uses it and requires notarization. Configure it once with `xcrun notarytool store-credentials courrier`. Set `COURRIER_RELEASE_IDENTITY` to select a Developer ID fingerprint and `COURRIER_NOTARY_PROFILE` to use another notary profile. An invalid selection or a notarization failure stops the release.
-
-Both modes sign the DMG and feed with Sparkle. The first publication creates or reuses the `courrier` signing key in Keychain. Allow the Keychain prompt and keep a secure backup outside the repository. Later releases verify the previous feed with the same key before building.
-
-Clone the website repository into `site/` with a clean, synchronized `main` branch. Connect that branch to production on Vercel at `courrier.alanjego.com`. Run the following from the tested app checkout, replacing the example with a higher version.
-
-```sh
-./release.sh 1.1.0
-```
-
-The script packages the current source for Intel and Apple silicon, using the existing website identifier `local.email.nosync.courrier` without private OAuth files. It signs and verifies the update and feed, then commits and pushes only the website downloads and feed. It checks the deployed files against the local copies. If deployment verification fails after the push, inspect Vercel and the website commit before retrying. Keep versioned DMGs available to clients with older feeds.
