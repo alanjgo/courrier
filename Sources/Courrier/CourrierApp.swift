@@ -41,16 +41,21 @@ private enum MailDisplay: String, CaseIterable {
 
     case compact
     case sidePeak
+    case onePage
 
     private static let compactLight = Image.demoPreview(named: "compact-light")
     private static let compactDark = Image.demoPreview(named: "compact-dark")
     private static let sidePeakLight = Image.demoPreview(named: "side-peak-light")
     private static let sidePeakDark = Image.demoPreview(named: "side-peak-dark")
 
+    private static let onePageLight = Image.demoPreview(named: "one-page-light")
+    private static let onePageDark = Image.demoPreview(named: "one-page-dark")
+
     var title: String {
         switch self {
         case .compact: "Compact"
         case .sidePeak: "Side pane"
+        case .onePage: "One page"
         }
     }
 
@@ -60,6 +65,8 @@ private enum MailDisplay: String, CaseIterable {
         case (.compact, true): Self.compactDark
         case (.sidePeak, false): Self.sidePeakLight
         case (.sidePeak, true): Self.sidePeakDark
+        case (.onePage, false): Self.onePageLight
+        case (.onePage, true): Self.onePageDark
         }
     }
 }
@@ -214,6 +221,10 @@ struct InboxView: View {
     @ViewState private var sidePeakReadingWidth: CGFloat?
     @ViewState private var newMessageButtonHovered = false
     @ViewState private var composeDismissalRequested = false
+    @ViewState private var headerHeight: CGFloat = 0
+    @ViewState private var headerOffset: CGFloat = 0
+    @ViewState private var scrollAnchor: CGFloat = 0
+    @ViewState private var onePageSearchOpen = false
     @ViewState private var searchText = ""
     @ViewState private var focusSearchWhenShown = false
     @FocusState private var searchFocused: Bool
@@ -225,9 +236,11 @@ struct InboxView: View {
         colorScheme == .dark ? Color(red: 0.49, green: 0.79, blue: 0.72) : Color(red: 0.12, green: 0.41, blue: 0.35)
     }
 
+    private var onePage: Bool { displayMode == .onePage }
+    private var showsSidebar: Bool { !onePage && sidebarVisible }
     private var draftsVisible: Bool { showingDrafts && mailbox.searchQuery == nil }
     private var isComposing: Bool { composerDraft != nil }
-    private var compactDraft: ComposerDraft? { composerDraft?.displayMode == .compact ? composerDraft : nil }
+    private var compactDraft: ComposerDraft? { composerDraft?.displayMode != .sidePeak ? composerDraft : nil }
     private var sidePeakDraft: ComposerDraft? { composerDraft?.displayMode == .sidePeak ? composerDraft : nil }
     private var blocksMailboxInput: Bool { compactDraft != nil || accountSettingsPresented }
 
@@ -252,7 +265,14 @@ struct InboxView: View {
         guard canSearch else { return false }
         closeConversation()
         accountMenuOpen = false
-        if sidebarVisible {
+        if onePage { headerOffset = 0 }
+        if onePage && !onePageSearchOpen {
+            focusSearchWhenShown = true
+            let expand = Animation.timingCurve(0.25, 0.8, 0.35, 1, duration: 0.24)
+            withAnimation(CourrierMotion.pointer(expand, reduceMotion: reduceMotion)) {
+                onePageSearchOpen = true
+            }
+        } else if onePage || sidebarVisible {
             searchFocused = true
         } else {
             focusSearchWhenShown = true
@@ -270,7 +290,7 @@ struct InboxView: View {
         ZStack {
             if mailbox.connected || showingDemo {
                 mailboxContent
-                    .focusedSceneValue(\.sidebarVisible, blocksMailboxInput ? nil : $sidebarVisible)
+                    .focusedSceneValue(\.sidebarVisible, blocksMailboxInput || onePage ? nil : $sidebarVisible)
                     .focusedSceneValue(\.newMessageAction, newMessageAction)
                     .focusedSceneValue(\.refreshMailboxAction, refreshMailboxAction)
             } else if mailbox.restoring {
@@ -286,6 +306,7 @@ struct InboxView: View {
         .focusedSceneValue(\.openSettingsAction, openSettingsAction)
         .sheet(isPresented: $accountSettingsPresented) {
             accountSettingsSheet
+                .background(SettingsSheetDismissal { accountSettingsPresented = false })
         }
         .onChange(of: appearance) { _, selection in
             selection.apply(to: NSApplication.shared)
@@ -318,7 +339,7 @@ struct InboxView: View {
     private var mailboxContent: some View {
         mailboxLayout
         .overlay(alignment: .topLeading) {
-            if !sidebarVisible {
+            if !onePage && !sidebarVisible {
                 sidebarToggle
             }
         }
@@ -341,7 +362,7 @@ struct InboxView: View {
                 .frame(width: SidebarLayout.separatorWidth)
                 .padding(.leading, SidebarLayout.width)
                 .ignoresSafeArea(.container, edges: .top)
-                .opacity(sidebarVisible ? 1 : 0)
+                .opacity(showsSidebar ? 1 : 0)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
@@ -364,12 +385,16 @@ struct InboxView: View {
             if let id = path.last, !ids.contains(id) { closeConversation() }
         }
         .onChange(of: mailbox.drafts.items.isEmpty) { _, empty in
-            if empty { showingDrafts = false }
+            if empty && !onePage { showingDrafts = false }
+        }
+        .onChange(of: displayMode) { _, mode in
+            onePageSearchOpen = mode == .onePage && !searchText.isEmpty
+            if mode != .onePage && mailbox.drafts.items.isEmpty { showingDrafts = false }
         }
         .onChange(of: searchText) { _, text in
             let previous = mailbox.searchQuery
             mailbox.search(text)
-            if previous != mailbox.searchQuery { closeConversation() }
+            if previous != mailbox.searchQuery && !path.isEmpty { closeConversation() }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
             mailbox.drafts.flushAll()
@@ -392,33 +417,7 @@ struct InboxView: View {
             CourrierIcon.search.image(size: SidebarLayout.iconSize - 2)
                 .frame(width: SidebarLayout.iconSize)
                 .foregroundStyle(.secondary)
-            TextField("Search mail", text: $searchText, prompt: Text("Search"))
-                .textFieldStyle(.plain)
-                .focused($searchFocused)
-                .onSubmit { searchFocused = false }
-                .onExitCommand {
-                    if searchText.isEmpty { searchFocused = false }
-                    else { searchText = "" }
-                }
-            if !searchText.isEmpty {
-                Button {
-                    searchText = ""
-                    searchFocused = true
-                } label: {
-                    CourrierIcon.clearSearch.label("Clear search")
-                        .labelStyle(.iconOnly)
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.borderless)
-                .help("Clear search")
-            } else if !searchFocused {
-                Text(verbatim: "/")
-                    .font(CourrierFont.callout(.medium).monospaced())
-                    .foregroundStyle(.secondary)
-                    .frame(width: 19, height: 20)
-                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 4))
-                    .accessibilityHidden(true)
-            }
+            searchEditor
         }
         .font(CourrierFont.custom(.medium, size: CourrierFont.controlPointSize))
         .padding(.horizontal, SidebarLayout.rowPadding)
@@ -426,10 +425,45 @@ struct InboxView: View {
         .background(.quaternary.opacity(0.65), in: RoundedRectangle(cornerRadius: 7))
         .help("Name, email address, subject, or message (/)")
         .disabled(!canSearch)
-        .onAppear {
-            guard focusSearchWhenShown else { return }
-            focusSearchWhenShown = false
-            searchFocused = true
+    }
+
+    @ViewBuilder private var searchEditor: some View {
+        TextField("Search mail", text: $searchText, prompt: onePage ? Text("") : Text("Search"))
+            .textFieldStyle(.plain)
+            .focused($searchFocused)
+            .onAppear {
+                guard focusSearchWhenShown else { return }
+                focusSearchWhenShown = false
+                searchFocused = true
+            }
+            .onSubmit { searchFocused = false }
+            .onExitCommand {
+                if onePage { closeOnePageSearch() }
+                else if searchText.isEmpty { searchFocused = false }
+                else { searchText = "" }
+            }
+        if onePage || !searchText.isEmpty {
+            Button {
+                if onePage {
+                    closeOnePageSearch()
+                } else {
+                    searchText = ""
+                    searchFocused = true
+                }
+            } label: {
+                CourrierIcon.clearSearch.label(onePage ? "Close search" : "Clear search")
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.borderless)
+            .help(onePage ? "Close search" : "Clear search")
+        } else if !searchFocused {
+            Text(verbatim: "/")
+                .font(CourrierFont.callout(.medium).monospaced())
+                .foregroundStyle(.secondary)
+                .frame(width: 19, height: 20)
+                .background(.quaternary, in: RoundedRectangle(cornerRadius: 4))
+                .accessibilityHidden(true)
         }
     }
 
@@ -437,14 +471,14 @@ struct InboxView: View {
         let sidePeakConversation = displayMode == .sidePeak ? openedConversation : nil
         let showsSidePeak = sidePeakConversation != nil || sidePeakDraft != nil
         return HStack(spacing: 0) {
-            if sidebarVisible {
+            if showsSidebar {
                 sidebar
                     .frame(width: SidebarLayout.width)
                     .transition(.offset(x: -24).combined(with: .opacity))
                 Color.clear.frame(width: SidebarLayout.separatorWidth)
             }
             Group {
-                if displayMode == .compact {
+                if displayMode != .sidePeak {
                     NavigationStack(path: $path) {
                         inbox
                             .navigationDestination(for: String.self) { id in
@@ -458,6 +492,18 @@ struct InboxView: View {
                 }
             }
             .disabled(sidePeakDraft != nil)
+        }
+        .overlay {
+            if onePage {
+                GeometryReader { geometry in
+                    // Keep both controls outside the scrollable text column.
+                    let margin = path.isEmpty
+                        ? max(64, (geometry.size.width - 800) / 2 + 10)
+                        : max(64, (geometry.size.width - ReadingView.columnWidth) / 2 - 8)
+                    onePageFooter(accountWidth: min(SidebarLayout.width, margin))
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                }
+            }
         }
         .accessibilityHidden(showsSidePeak)
         .overlay {
@@ -606,7 +652,7 @@ struct InboxView: View {
     }
 
     private func composerMotion(_ mode: MailDisplay, opening: Bool) -> Animation? {
-        let animation = mode == .compact
+        let animation = mode != .sidePeak
             ? (opening ? CourrierMotion.composerIn : CourrierMotion.composerOut)
             : (opening ? CourrierMotion.panelIn : CourrierMotion.panelOut)
         return CourrierMotion.pointer(animation, reduceMotion: reduceMotion)
@@ -635,7 +681,7 @@ struct InboxView: View {
                 sidebarNavigation
                     .padding(.horizontal, SidebarLayout.horizontalPadding)
                 Spacer(minLength: 0)
-                accountButton
+                accountButton()
                     .padding(.horizontal, SidebarLayout.horizontalPadding)
                     .anchorPreference(key: AccountButtonBounds.self, value: .bounds) { $0 }
             }
@@ -655,26 +701,139 @@ struct InboxView: View {
                     SidebarRow(title: item.title, icon: item.icon, accent: accent,
                                selected: !showingDrafts && destination == item && mailbox.searchQuery == nil) {
                         if showingDrafts || destination != item || !path.isEmpty || mailbox.searchQuery != nil {
-                            showingDrafts = false
-                            closeConversation()
-                            mailbox.endSearch()
-                            searchFocused = false
-                            destination = item
-                            mailbox.select(item.folder)
+                            selectMailbox(item)
                         }
                     }
                 }
                 if !mailbox.drafts.items.isEmpty {
                     SidebarRow(title: "Drafts", icon: .newMessage, accent: accent, selected: draftsVisible) {
-                        closeConversation()
-                        mailbox.endSearch()
-                        searchFocused = false
-                        showingDrafts = true
+                        selectMailbox(nil)
                     }
                 }
             }
             .disabled(isComposing)
         }
+    }
+
+    private func selectMailbox(_ item: MailboxDestination?) {
+        closeConversation()
+        mailbox.endSearch()
+        searchFocused = false
+        onePageSearchOpen = false
+        showingDrafts = item == nil
+        if let item {
+            destination = item
+            mailbox.select(item.folder)
+        }
+    }
+
+    private func onePageFooter(accountWidth: CGFloat) -> some View {
+        HStack(alignment: .bottom) {
+            accountButton(compact: accountWidth < 160)
+                .padding(.horizontal, SidebarLayout.horizontalPadding)
+                .frame(width: accountWidth, alignment: .leading)
+                .frame(width: SidebarLayout.width, alignment: .leading)
+                .anchorPreference(key: AccountButtonBounds.self, value: .bounds) { $0 }
+                .padding(.bottom, 14)
+            Spacer()
+            Button(action: startNewMessage) {
+                Image(systemName: "plus")
+                    .font(.system(size: 24, weight: .medium))
+                    .foregroundStyle(Color(nsColor: .textBackgroundColor))
+                    .frame(width: 54, height: 54)
+                    .background(accent, in: Circle())
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .brightness(newMessageButtonHovered ? 0.06 : 0)
+            .shadow(color: accent.opacity(0.22), radius: 6, y: 3)
+            .onHover { newMessageButtonHovered = $0 }
+            .accessibilityLabel("New Message")
+            .help("New Message (⌘N)")
+            .disabled(newMessageAction == nil)
+            .padding(.trailing, 22)
+            .padding(.bottom, 20)
+        }
+        .padding(.top, 6)
+    }
+
+    private func closeOnePageSearch() {
+        searchText = ""
+        searchFocused = false
+        withAnimation(CourrierMotion.pointer(.easeOut(duration: 0.16), reduceMotion: reduceMotion)) {
+            onePageSearchOpen = false
+        }
+    }
+
+    private var onePageFilters: some View {
+        ZStack(alignment: .trailing) {
+            HStack(spacing: 7) {
+                ForEach(MailboxDestination.allCases) { item in
+                    filterButton(item == .inbox ? "All" : item.title,
+                                 selected: !showingDrafts && destination == item, item: item)
+                }
+                filterButton("Drafts", selected: showingDrafts, item: nil)
+                Spacer(minLength: 0)
+            }
+            .opacity(onePageSearchOpen ? 0 : 1)
+            .allowsHitTesting(!onePageSearchOpen)
+            .accessibilityHidden(onePageSearchOpen)
+
+            onePageSearch
+        }
+        .frame(height: SidebarLayout.rowHeight)
+    }
+
+    private var onePageSearch: some View {
+        // Keep the magnifier and background in place as the leading edge travels left.
+        HStack(spacing: 6) {
+            CourrierIcon.search.image(size: 15)
+                .foregroundStyle(onePageSearchOpen ? Color.secondary : .primary)
+            ZStack(alignment: .leading) {
+                Text("Search")
+                    .fixedSize()
+                    .foregroundStyle(onePageSearchOpen ? Color.secondary : .primary)
+                    .opacity(searchText.isEmpty ? 1 : 0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                if onePageSearchOpen {
+                    HStack(spacing: 8) { searchEditor }
+                }
+            }
+        }
+        .font(CourrierFont.custom(.medium, size: CourrierFont.controlPointSize))
+        .padding(.horizontal, 12)
+        .frame(height: onePageSearchOpen ? SidebarLayout.rowHeight : 30)
+        .background(.quaternary.opacity(0.65), in: Capsule())
+        .background(Color(nsColor: .textBackgroundColor), in: Capsule())
+        .overlay {
+            if !onePageSearchOpen {
+                Button { _ = focusSearch() } label: {
+                    Color.clear.contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Search mail")
+                .help("Search mail (/)")
+            }
+        }
+        .disabled(!canSearch)
+    }
+
+    private func filterButton(_ title: String, selected: Bool, item: MailboxDestination?) -> some View {
+        Button {
+            if !selected { selectMailbox(item) }
+        } label: {
+            Text(title)
+                .font(CourrierFont.custom(.medium, size: CourrierFont.controlPointSize))
+                .foregroundStyle(selected ? Color(nsColor: .textBackgroundColor) : .primary)
+                .padding(.horizontal, 12)
+                .frame(height: 30)
+                .background(selected ? accent : Color.primary.opacity(0.06), in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .help(item == .inbox ? "Inbox" : title)
     }
 
     private var newMessageButton: some View {
@@ -688,7 +847,7 @@ struct InboxView: View {
         .disabled(newMessageAction == nil)
     }
 
-    private var accountButton: some View {
+    private func accountButton(compact: Bool = false) -> some View {
         let title = mailbox.accountName ?? (mailbox.connected ? "Gmail" : "Demo mode")
         return Button {
             searchFocused = false
@@ -697,12 +856,14 @@ struct InboxView: View {
         } label: {
             HStack(spacing: 8) {
                 accountAvatar
-                Text(title)
-                    .font(CourrierFont.navigation)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                CourrierIcon.accountMenu.image(size: SidebarLayout.iconSize)
-                    .foregroundStyle(accountMenuOpen ? accent : .secondary)
+                if !compact {
+                    Text(title)
+                        .font(CourrierFont.navigation)
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    CourrierIcon.accountMenu.image(size: SidebarLayout.iconSize)
+                        .foregroundStyle(accountMenuOpen ? accent : .secondary)
+                }
             }
             .padding(.horizontal, SidebarLayout.rowPadding)
             .frame(minHeight: SidebarLayout.rowHeight)
@@ -993,15 +1154,64 @@ struct InboxView: View {
     }
 
     private var inbox: some View {
+        // Keep the search editor outside the list that resets for each query.
+        ZStack(alignment: .top) {
+            mailboxList
+            if onePage {
+                inboxHeader
+                    .frame(maxWidth: 800, alignment: .leading)
+                    .padding(.leading, 40)
+                    .padding(.trailing, 84)
+                    .padding(.top, SidebarLayout.mailboxHeaderTop)
+                    .frame(maxWidth: .infinity)
+                    .background(Color(nsColor: .textBackgroundColor))
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                        headerHeight = height
+                    }
+                    .offset(y: -headerOffset)
+            }
+        }
+        .clipped()
+    }
+
+    private func updateHeaderPosition(_ position: CGFloat) {
+        // Measure from the last turning point so small trackpad reversals
+        // don't repeatedly hide and reveal the header.
+        let target: CGFloat
+        if onePageSearchOpen || position == 0 || position <= scrollAnchor - 3 {
+            scrollAnchor = position
+            target = 0
+        } else if headerOffset == 0 {
+            scrollAnchor = min(scrollAnchor, position)
+            guard position - scrollAnchor >= 8 else { return }
+            scrollAnchor = position
+            target = min(position, headerHeight)
+        } else {
+            guard position > scrollAnchor else { return }
+            scrollAnchor = position
+            target = min(position, headerHeight)
+        }
+
+        guard target != headerOffset else { return }
+        let motion = Animation.smooth(duration: target == 0 ? 0.24 : 0.18)
+        withAnimation(reduceMotion || onePageSearchOpen ? nil : motion) {
+            headerOffset = target
+        }
+    }
+
+    private var mailboxList: some View {
         let conversations = visibleConversations
         let isSearch = mailbox.searchQuery != nil
         let showsEmptyListProgress = conversations.isEmpty
             && (mailbox.loading || mailbox.modifying)
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                inboxHeader
-                    .padding(.leading, MailboxRowLayout.senderInset)
-                    .padding(.bottom, 16)
+                if !onePage { inboxHeader }
+
+                if onePage && draftsVisible && mailbox.drafts.items.isEmpty {
+                    ContentUnavailableView("No drafts", systemImage: "square.and.pencil")
+                        .frame(maxWidth: .infinity)
+                }
 
                 if draftsVisible {
                     datedRows(mailbox.drafts.items, date: { $0.updated }) { draft, showsDate in
@@ -1043,10 +1253,18 @@ struct InboxView: View {
                 }
             }
             .frame(maxWidth: 800, alignment: .leading)
-            .padding(.horizontal, 40)
-            .padding(.top, SidebarLayout.mailboxHeaderTop)
+            .padding(.leading, 40)
+            .padding(.trailing, onePage ? 84 : 40)
+            .padding(.top, onePage ? headerHeight : SidebarLayout.mailboxHeaderTop)
             .padding(.bottom, 32)
             .frame(maxWidth: .infinity)
+            .onGeometryChange(for: CGFloat.self) { geometry in
+                guard onePage, let viewport = geometry.bounds(of: .scrollView) else { return 0 }
+                // Ignore elastic overscroll at either end of the list.
+                return max(0, min(viewport.minY, geometry.size.height - viewport.height))
+            } action: { position in
+                updateHeaderPosition(position)
+            }
         }
         .id(draftsVisible ? "drafts" : mailbox.searchQuery ?? "folder:\(destination)")
         .accessibilityLabel(draftsVisible ? "Drafts" : "Conversations")
@@ -1066,26 +1284,8 @@ struct InboxView: View {
 
     private var inboxHeader: some View {
         VStack(alignment: .leading, spacing: 7) {
-            HStack(spacing: 8) {
-                Text(draftsVisible ? "Draft" : mailbox.searchQuery == nil ? destination.title : "Search results")
-                    .font(CourrierFont.sectionTitle)
-                    .accessibilityAddTraits(.isHeader)
-                if !draftsVisible && mailbox.searchQuery == nil {
-                    MailboxRefreshButton(action: refreshMailboxAction, loading: mailbox.loading)
-                }
-                updateButton
-                modificationProgress
-                if !mailbox.connected {
-                    Spacer(minLength: 8)
-                    if canCancelAuthorization {
-                        Button("Cancel authorization", action: cancelAuthorization)
-                    } else {
-                        Button("Connect your Gmail account", action: connectionAction)
-                            .disabled(!canUseConnectionAction)
-                    }
-                }
-            }
-            .frame(minHeight: SidebarLayout.rowHeight)
+            inboxTitle
+            if onePage { onePageFilters }
             if !mailbox.connected || (!mailbox.canSend && !mailbox.canModify) {
                 Text(mailbox.connected ? "Read-only" : "Demo mode")
                     .font(CourrierFont.callout())
@@ -1093,6 +1293,31 @@ struct InboxView: View {
             }
             mailboxNotices
         }
+        .padding(.leading, MailboxRowLayout.senderInset)
+        .padding(.bottom, 16)
+    }
+
+    private var inboxTitle: some View {
+        HStack(spacing: 8) {
+            Text(onePage ? "Your messages" : draftsVisible ? "Draft" : mailbox.searchQuery == nil ? destination.title : "Search results")
+                .font(CourrierFont.sectionTitle)
+                .accessibilityAddTraits(.isHeader)
+            if !draftsVisible && mailbox.searchQuery == nil {
+                MailboxRefreshButton(action: refreshMailboxAction, loading: mailbox.loading)
+            }
+            updateButton
+            modificationProgress
+            if !mailbox.connected {
+                Spacer(minLength: 8)
+                if canCancelAuthorization {
+                    Button("Cancel authorization", action: cancelAuthorization)
+                } else {
+                    Button("Connect your Gmail account", action: connectionAction)
+                        .disabled(!canUseConnectionAction)
+                }
+            }
+        }
+        .frame(minHeight: SidebarLayout.rowHeight)
     }
 
     @ViewBuilder private func searchStatus(isListEmpty: Bool) -> some View {
@@ -1168,16 +1393,18 @@ struct InboxView: View {
 
     private func readingPage(_ conversation: Conversation, inSidePeak: Bool) -> some View {
         let neighbors = conversationNeighbors(of: conversation.id)
+        let inset: CGFloat = onePage ? 84 : 38
         return VStack(spacing: 0) {
             if (mailbox.connecting && !mailbox.loading) || mailbox.notice != nil || mailbox.sessionNotice != nil {
                 VStack(alignment: .leading, spacing: 7) { mailboxNotices }
-                    .frame(maxWidth: 625, alignment: .leading)
-                    .padding(.horizontal, 38)
+                    .frame(maxWidth: ReadingView.columnWidth, alignment: .leading)
+                    .padding(.horizontal, inset)
                     .padding(.top, 16)
             }
             ReadingView(conversation: conversation, mailbox: mailbox, logoKey: logoKey,
                         previousID: neighbors.previous, nextID: neighbors.next, openConversation: openConversation,
-                        inSidePeak: inSidePeak, closeConversation: closeConversation,
+                        inSidePeak: inSidePeak, horizontalInset: inSidePeak ? 30 : inset,
+                        closeConversation: closeConversation,
                         authorizeSending: authorizeGmail, cancelAuthorization: cancelAuthorization,
                         presentComposer: presentComposer)
                 .id(conversation.id)
@@ -1357,6 +1584,36 @@ private struct SidePeakResizeHandle: NSViewRepresentable {
         override func mouseUp(with event: NSEvent) {
             dragStart = nil
         }
+    }
+}
+
+private struct SettingsSheetDismissal: NSViewRepresentable {
+    let dismiss: () -> Void
+
+    func makeNSView(context: Context) -> NSView { NSView() }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        context.coordinator.dismiss = dismiss
+        guard context.coordinator.monitor == nil else { return }
+        context.coordinator.monitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) {
+            [weak view, weak coordinator = context.coordinator] event in
+            guard let sheet = view?.window, let parent = sheet.sheetParent,
+                  event.window === parent, sheet.attachedSheet == nil else { return event }
+            coordinator?.dismiss?()
+            // Consume the click so it cannot activate the mailbox underneath.
+            return nil
+        }
+    }
+
+    static func dismantleNSView(_ view: NSView, coordinator: Coordinator) {
+        if let monitor = coordinator.monitor { NSEvent.removeMonitor(monitor) }
+    }
+
+    final class Coordinator {
+        var monitor: Any?
+        var dismiss: (() -> Void)?
     }
 }
 
@@ -1912,6 +2169,8 @@ final class ReadingHeaderScroll {
 }
 
 private struct ReadingView: View {
+    static let columnWidth: CGFloat = 625
+
     private struct Request: Equatable {
         let messageIDs: [String]
         let attempt: Int
@@ -1933,6 +2192,7 @@ private struct ReadingView: View {
     let nextID: String?
     let openConversation: (String) -> Void
     let inSidePeak: Bool
+    let horizontalInset: CGFloat
     let closeConversation: () -> Void
     let authorizeSending: () -> Void
     let cancelAuthorization: () -> Void
@@ -1991,8 +2251,8 @@ private struct ReadingView: View {
                     LetterSkeleton(showsHeader: true)
                 }
             }
-            .frame(maxWidth: 625, alignment: .leading)
-            .padding(.horizontal, inSidePeak ? 30 : 38)
+            .frame(maxWidth: Self.columnWidth, alignment: .leading)
+            .padding(.horizontal, horizontalInset)
             .padding(.top, inSidePeak ? 26 : ReadingHeaderScroll.topPadding)
             .padding(.bottom, 45)
             .frame(maxWidth: .infinity)
@@ -2007,8 +2267,8 @@ private struct ReadingView: View {
         .overlay(alignment: .top) {
             if !inSidePeak {
                 readingActions
-                    .frame(maxWidth: 625)
-                    .padding(.horizontal, 38)
+                    .frame(maxWidth: Self.columnWidth)
+                    .padding(.horizontal, horizontalInset)
                     .frame(maxWidth: .infinity)
                     .padding(.top, ReadingHeaderScroll.topPadding)
                     .padding(.bottom, ReadingHeaderScroll.inset)
